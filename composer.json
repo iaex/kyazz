@@ -1,0 +1,9 @@
+{
+    "name": "kyazz/invoice-po-manager",
+    "description": "Core PHP Invoice and Purchase Order Management System",
+    "type": "project",
+    "require": {
+        "dompdf/dompdf": "^3.1",
+        "phpmailer/phpmailer": "^7.0"
+    }
+}
