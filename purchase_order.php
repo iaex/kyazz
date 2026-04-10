@@ -193,7 +193,7 @@ foreach ($products as $p) {
                                                     <tr>
                                                         <th>Item</th>
                                                         <th>Part No.</th>
-                                                        <th>Description / Brand</th>
+                                                        <th>Description</th>
                                                         <th>Qty</th>
                                                         <th>Unit</th>
                                                         <th>DC</th>
@@ -243,11 +243,15 @@ foreach ($products as $p) {
                             <div class="col-lg-12">
                                 <div class="d-flex flex-wrap gap-3 justify-content-end mt-3">
                                     <button type="submit" class="btn btn-success btn-lg">Submit Purchase Order</button>
-                                    <button type="button" class="btn btn-secondary btn-lg" onclick="window.print();">Print Draft</button>
+                                    <button type="button" class="btn btn-secondary btn-lg" onclick="submitPrintDraft('purchase_order')">Print Draft</button>
                                 </div>
-                                <p class="text-muted small mt-2">Submit the purchase order first, then print it from your browser.</p>
+                                <p class="text-muted small mt-2">Submit the purchase order first, or use Print Draft to preview and print the PO in the correct layout.</p>
                             </div>
                         </div>
+                    </form>
+                    <form id="printDraftForm" method="POST" action="<?= BASE_URL ?>/print-document.php" target="_blank" style="display:none;">
+                        <input type="hidden" name="_csrf" value="<?= e(csrfToken()) ?>">
+                        <input type="hidden" name="document_type" value="purchase_order">
                     </form>
                 </div>
             </section>
@@ -301,7 +305,7 @@ function addRow(tableId) {
     row.innerHTML = `
         <td><input name="item_no[]" type="number" min="1" value="${itemNo}" class="form-control" readonly></td>
         <td><input name="part_no[]" class="form-control" placeholder="Part number"></td>
-        <td><input name="description[]" class="form-control" placeholder="Description / Brand" required></td>
+        <td><input name="description[]" class="form-control" placeholder="Description" required></td>
         <td><input name="qty[]" type="number" min="1" value="1" class="form-control item-qty" required></td>
         <td><input name="unit[]" class="form-control" value="PCS" placeholder="Unit"></td>
         <td><input name="dc[]" class="form-control" placeholder="DC"></td>
@@ -324,6 +328,51 @@ function removeRow(button) {
         updateTableTotals(table);
         updateItemNumbers(table);
     }
+}
+
+function submitPrintDraft(documentType) {
+    const formId = documentType === 'invoice' ? 'invoiceForm' : 'purchaseOrderForm';
+    const form = document.getElementById(formId);
+    if (!form) {
+        return;
+    }
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const printForm = document.getElementById('printDraftForm');
+    if (!printForm) {
+        return;
+    }
+
+    const keepNames = new Set(['_csrf', 'document_type']);
+    printForm.querySelectorAll('input').forEach(input => {
+        if (!keepNames.has(input.name)) {
+            input.remove();
+        }
+    });
+
+    Array.from(form.elements).forEach(element => {
+        if (!element.name || element.disabled) {
+            return;
+        }
+        const type = element.type;
+        if (type === 'button' || type === 'submit' || type === 'file') {
+            return;
+        }
+        if ((type === 'checkbox' || type === 'radio') && !element.checked) {
+            return;
+        }
+
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = element.name;
+        input.value = element.value;
+        printForm.appendChild(input);
+    });
+
+    printForm.submit();
 }
 
 document.addEventListener('input', event => {

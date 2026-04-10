@@ -104,7 +104,7 @@ if (!$items) {
     redirect("/purchase_order.php");
 }
 
-// Invoice number format: employee_code + initials + "-" + 5 digit increment
+// Invoice number format: initials-year-sequence (e.g. IA-2026-000123)
 $invoiceNumber = "";
 if ($invoiceNumberInput !== "") {
     $invoiceNumber = $invoiceNumberInput;
@@ -114,7 +114,8 @@ if ($invoiceNumberInput !== "") {
         redirect("/purchase_order.php");
     }
 } else {
-    $invoiceNumber = generateDocumentNumber($pdo, (int)$user["id"], "invoice");
+    $invoiceYear = (int)substr($invoiceDate, 0, 4);
+    $invoiceNumber = generateDocumentNumber($pdo, (int)$user["id"], "invoice", $invoiceYear);
 }
 
 // Fetch customer + employee info for PDF

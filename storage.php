@@ -5,6 +5,16 @@ requireAuth();
 
 $storageDirectories = [
     [
+        'type' => 'Uploaded Invoice PDFs',
+        'dir' => UPLOADS_DIR . '/invoices',
+        'urlBase' => UPLOADS_URL_BASE . '/invoices',
+    ],
+    [
+        'type' => 'Uploaded Purchase Order PDFs',
+        'dir' => UPLOADS_DIR . '/purchase_orders',
+        'urlBase' => UPLOADS_URL_BASE . '/purchase_orders',
+    ],
+    [
         'type' => 'Stored Invoice PDFs',
         'dir' => STORAGE_DIR . '/invoices',
         'urlBase' => '/storage/invoices',
@@ -13,16 +23,6 @@ $storageDirectories = [
         'type' => 'Stored Purchase Order PDFs',
         'dir' => STORAGE_DIR . '/purchase_orders',
         'urlBase' => '/storage/purchase_orders',
-    ],
-    [
-        'type' => 'Generated Invoice PDFs',
-        'dir' => PDF_DIR . '/invoices',
-        'urlBase' => '/storage/pdfs/invoices',
-    ],
-    [
-        'type' => 'Generated Purchase Order PDFs',
-        'dir' => PDF_DIR . '/purchase_orders',
-        'urlBase' => '/storage/pdfs/purchase_orders',
     ],
 ];
 

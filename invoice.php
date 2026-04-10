@@ -47,7 +47,6 @@ foreach ($products as $p) {
                         </div>
                         <div class="d-flex gap-2">
                             <a href="<?= BASE_URL ?>/modules/invoices/list.php" class="btn btn-outline-info">View All Invoices</a>
-                            <a href="<?= BASE_URL ?>/storage.php" class="btn btn-outline-secondary">View PDF Storage</a>
                             <a href="index.php" class="btn btn-outline-secondary">Back to Dashboard</a>
                         </div>
                     </div>
@@ -255,11 +254,15 @@ foreach ($products as $p) {
                             <div class="col-lg-12">
                                 <div class="d-flex flex-wrap gap-3 justify-content-end mt-3">
                                     <button type="submit" class="btn btn-success btn-lg">Submit Invoice</button>
-                                    <button type="button" class="btn btn-secondary btn-lg" onclick="window.print();">Print Draft</button>
+                                    <button type="button" class="btn btn-secondary btn-lg" onclick="submitPrintDraft('invoice')">Print Draft</button>
                                 </div>
-                                <p class="text-muted small mt-2">Save the invoice first, then use print to generate a paper copy or PDF from your browser.</p>
+                                <p class="text-muted small mt-2">Save the invoice first, or use Print Draft to preview and print the invoice in the correct layout.</p>
                             </div>
                         </div>
+                    </form>
+                    <form id="printDraftForm" method="POST" action="<?= BASE_URL ?>/print-document.php" target="_blank" style="display:none;">
+                        <input type="hidden" name="_csrf" value="<?= e(csrfToken()) ?>">
+                        <input type="hidden" name="document_type" value="invoice">
                     </form>
                 </div>
             </section>
@@ -335,6 +338,51 @@ function removeRow(button) {
         updateTableTotals(table);
         updateItemNumbers(table);
     }
+}
+
+function submitPrintDraft(documentType) {
+    const formId = documentType === 'invoice' ? 'invoiceForm' : 'purchaseOrderForm';
+    const form = document.getElementById(formId);
+    if (!form) {
+        return;
+    }
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const printForm = document.getElementById('printDraftForm');
+    if (!printForm) {
+        return;
+    }
+
+    const keepNames = new Set(['_csrf', 'document_type']);
+    printForm.querySelectorAll('input').forEach(input => {
+        if (!keepNames.has(input.name)) {
+            input.remove();
+        }
+    });
+
+    Array.from(form.elements).forEach(element => {
+        if (!element.name || element.disabled) {
+            return;
+        }
+        const type = element.type;
+        if (type === 'button' || type === 'submit' || type === 'file') {
+            return;
+        }
+        if ((type === 'checkbox' || type === 'radio') && !element.checked) {
+            return;
+        }
+
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = element.name;
+        input.value = element.value;
+        printForm.appendChild(input);
+    });
+
+    printForm.submit();
 }
 
 document.addEventListener('input', event => {

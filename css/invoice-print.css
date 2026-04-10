@@ -1,12 +1,263 @@
-/*
+/* Invoice and Purchase Order print styles */
 
-// BASIC
-// -----------------------------------------------------------------------------
-@import "base/elements";
+@page {
+    size: A4 portrait;
+    margin: 12mm;
+}
 
-// PAGES
-// -----------------------------------------------------------------------------
-@import "../../modules/tables/css/tables";
-@import "../../modules/pages/css/invoice";
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    background: #fff;
+    color: #1f2937;
+    font-size: 13px;
+    line-height: 1.5;
+}
 
-*/
+* {
+    box-sizing: border-box;
+}
+
+.print-page {
+    width: 100%;
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 0;
+}
+
+.invoice-wrapper {
+    padding: 24px 24px 32px;
+}
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.document-title {
+    font-size: 32px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 0;
+    color: #0b5394;
+}
+
+.document-meta {
+    text-align: right;
+}
+
+.document-meta .label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-bottom: 4px;
+}
+
+.document-meta .value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.company-box,
+.bill-box,
+.summary-box,
+.contacts-box,
+.section-box {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 16px;
+    background: #f8fafc;
+}
+
+.company-box {
+    max-width: 52%;
+}
+
+.company-box h3,
+.bill-box h3,
+.section-box h3,
+.summary-box h3 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    font-size: 16px;
+    color: #111827;
+}
+
+.company-details,
+.bill-details,
+.order-details {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.company-details li,
+.bill-details li,
+.order-details li {
+    margin-bottom: 6px;
+    color: #374151;
+    font-size: 13px;
+}
+
+.document-info {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 24px;
+}
+
+.bill-row {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 24px;
+}
+
+.bill-box {
+    background: #fff;
+    padding: 18px;
+}
+
+.bill-box .bill-title,
+.section-box .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #111827;
+}
+
+.invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+}
+
+.invoice-table th,
+.invoice-table td {
+    border: 1px solid #d1d5db;
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+.invoice-table th {
+    background: #e2e8f0;
+    color: #1f2937;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.invoice-table td {
+    color: #374151;
+}
+
+.invoice-table tbody tr:nth-child(odd) {
+    background: #fafafa;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.summary-box {
+    max-width: 320px;
+    margin-left: auto;
+}
+
+.summary-box table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.summary-box td {
+    padding: 10px 0;
+    font-size: 14px;
+    color: #374151;
+}
+
+.summary-box td.label {
+    text-align: left;
+}
+
+.summary-box td.value {
+    text-align: right;
+    font-weight: 700;
+    color: #111827;
+}
+
+.grand-total {
+    border-top: 2px solid #111827;
+    padding-top: 10px;
+    margin-top: 4px;
+}
+
+.section-box {
+    margin-bottom: 24px;
+}
+
+.section-box p,
+.section-box div {
+    margin: 0 0 10px;
+    color: #4b5563;
+    font-size: 13px;
+}
+
+.footer-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.footer-box {
+    max-width: 48%;
+}
+
+.footer-box p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 13px;
+}
+
+.footer-bottom {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #d1d5db;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+@media print {
+    body {
+        background: #fff;
+        color: #111827;
+    }
+
+    .invoice-wrapper {
+        padding: 0;
+    }
+
+    .invoice-table tbody tr,
+    .invoice-table th,
+    .invoice-table td {
+        page-break-inside: avoid;
+    }
+
+    .section-box,
+    .bill-box,
+    .summary-box,
+    .footer-box,
+    .company-box {
+        page-break-inside: avoid;
+    }
+}

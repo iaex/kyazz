@@ -105,7 +105,7 @@ if (!$items) {
     redirect("/invoice.php");
 }
 
-// PO format: if po_number provided, use it, else employee_code + initials + "-PO-" + 5 digit increment
+// PO format: if po_number provided, use it; otherwise generate initials-year-PO-sequence
 if ($poNumber !== "") {
     $existsStmt = $pdo->prepare("SELECT COUNT(*) FROM purchase_orders WHERE po_number = :po_number");
     $existsStmt->execute([":po_number" => $poNumber]);
@@ -113,7 +113,8 @@ if ($poNumber !== "") {
         redirect("/invoice.php");
     }
 } else {
-    $poNumber = generateDocumentNumber($pdo, (int)$user["id"], "purchase_order");
+    $poYear = (int)substr($orderDate, 0, 4);
+    $poNumber = generateDocumentNumber($pdo, (int)$user["id"], "purchase_order", $poYear);
 }
 
 $empStmt = $pdo->prepare("SELECT full_name, employee_code FROM users WHERE id = :id");

@@ -1,1 +1,38 @@
-/* Add here all your CSS customizations */
+
+
+@media print {
+
+    body * {
+        visibility: hidden;
+    }
+
+    .print-area, .print-area * {
+        visibility: visible;
+    }
+
+    .print-area {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    table th, table td {
+        border: 1px solid #000;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    h1, h2, h3 {
+        margin: 0;
+    }
+}

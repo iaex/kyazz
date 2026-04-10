@@ -172,24 +172,21 @@ function initialsFromName(string $name): string
     return $initials ?: "NA";
 }
 
-function generateDocumentNumber(PDO $pdo, int $employeeId, string $type): string
+function generateDocumentNumber(PDO $pdo, int $employeeId, string $type, ?int $year = null): string
 {
-    // Normalize document type for counter table lookup
+    $year = $year ?? (int)date("Y");
     $counterType = $type === "purchase_order" ? "purchase_order" : "invoice";
-    
-    // Get next unique number using atomic counter increment
+
     $pdo->beginTransaction();
     try {
-        // Lock and increment counter (FOR UPDATE ensures atomicity)
         $counterStmt = $pdo->prepare(
             "SELECT next_number FROM document_counters 
              WHERE document_type = :type FOR UPDATE"
         );
         $counterStmt->execute([":type" => $counterType]);
         $counterRow = $counterStmt->fetch();
-        
+
         if (!$counterRow) {
-            // Initialize counter if doesn't exist
             $initStmt = $pdo->prepare(
                 "INSERT INTO document_counters (document_type, next_number) VALUES (:type, 2)"
             );
@@ -197,30 +194,29 @@ function generateDocumentNumber(PDO $pdo, int $employeeId, string $type): string
             $nextNumber = 1;
         } else {
             $nextNumber = (int)$counterRow["next_number"];
-            // Increment for next call
             $updateStmt = $pdo->prepare(
                 "UPDATE document_counters SET next_number = next_number + 1 
                  WHERE document_type = :type"
             );
             $updateStmt->execute([":type" => $counterType]);
         }
+
         $pdo->commit();
     } catch (Exception $e) {
         $pdo->rollBack();
         throw $e;
     }
-    
-    // Get employee initials for prefix
+
     $user = currentUser();
     $initials = "";
-    
+
     if ($user && isset($user["id"]) && (int)$user["id"] === $employeeId) {
         $initials = strtoupper(trim((string)($user["initials"] ?? "")));
         if ($initials === "") {
             $initials = initialsFromName((string)($user["full_name"] ?? ""));
         }
     }
-    
+
     if ($initials === "") {
         $select = dbHasColumn($pdo, "users", "initials")
             ? "SELECT initials, full_name FROM users WHERE id = :id"
@@ -228,27 +224,25 @@ function generateDocumentNumber(PDO $pdo, int $employeeId, string $type): string
         $employeeStmt = $pdo->prepare($select);
         $employeeStmt->execute([":id" => $employeeId]);
         $employee = $employeeStmt->fetch();
-        
+
         if (!$employee) {
             throw new RuntimeException("Employee not found.");
         }
-        
+
         $initials = strtoupper(trim((string)($employee["initials"] ?? "")));
         if ($initials === "") {
             $initials = initialsFromName((string)($employee["full_name"] ?? ""));
         }
     }
-    
-    // Format: POs use IA-PO-00001, Invoices use IA000001
+
+    $sequence = str_pad((string)$nextNumber, 6, "0", STR_PAD_LEFT);
+    $prefix = $initials . "-" . $year;
+
     if ($type === "purchase_order") {
-        $employeeStmt = $pdo->prepare("SELECT employee_code FROM users WHERE id = :id");
-        $employeeStmt->execute([":id" => $employeeId]);
-        $empRow = $employeeStmt->fetch();
-        $employeeCode = strtoupper(trim((string)($empRow["employee_code"] ?? "")));
-        return $employeeCode . $initials . "-PO-" . str_pad((string)$nextNumber, 5, "0", STR_PAD_LEFT);
+        return $prefix . "-PO-" . $sequence;
     }
-    
-    return $initials . str_pad((string)$nextNumber, 6, "0", STR_PAD_LEFT);
+
+    return $prefix . "-" . $sequence;
 }
 
 function ensurePdfDirectories(): void
@@ -267,7 +261,7 @@ function ensurePdfDirectories(): void
 
 function renderPdf(string $html, string $filename, string $typeFolder): string
 {
-    ensurePdfDirectories();
+    ensureUploadsDirectories();
 
     $autoloadPath = __DIR__ . "/../vendor/autoload.php";
     if (!file_exists($autoloadPath)) {
@@ -280,23 +274,30 @@ function renderPdf(string $html, string $filename, string $typeFolder): string
     $dompdf->setPaper("A4", "portrait");
     $dompdf->render();
 
-    $fullPath = PDF_DIR . "/" . $typeFolder . "/" . $filename;
+    $fullPath = UPLOADS_DIR . "/" . $typeFolder . "/" . $filename;
     file_put_contents($fullPath, $dompdf->output());
 
-    return "/storage/pdfs/" . $typeFolder . "/" . $filename;
+    return UPLOADS_URL_BASE . "/" . $typeFolder . "/" . $filename;
 }
 
-function ensureStorageInvoicesDir(): void
+function ensureUploadsDirectories(): void
 {
-    $dir = STORAGE_DIR . "/invoices";
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
+    $dirs = [
+        UPLOADS_DIR,
+        UPLOADS_DIR . "/invoices",
+        UPLOADS_DIR . "/purchase_orders",
+    ];
+
+    foreach ($dirs as $dir) {
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
     }
 }
 
 function renderInvoicePdf(string $html, string $filename): string
 {
-    ensureStorageInvoicesDir();
+    ensureUploadsDirectories();
 
     $autoloadPath = __DIR__ . "/../vendor/autoload.php";
     if (!file_exists($autoloadPath)) {
@@ -311,23 +312,15 @@ function renderInvoicePdf(string $html, string $filename): string
     $dompdf->setPaper("A4", "portrait");
     $dompdf->render();
 
-    $fullPath = STORAGE_DIR . "/invoices/" . $filename;
+    $fullPath = UPLOADS_DIR . "/invoices/" . $filename;
     file_put_contents($fullPath, $dompdf->output());
 
-    return "/storage/invoices/" . $filename;
-}
-
-function ensureStoragePurchaseOrdersDir(): void
-{
-    $dir = STORAGE_DIR . "/purchase_orders";
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
-    }
+    return UPLOADS_URL_BASE . "/invoices/" . $filename;
 }
 
 function renderPurchaseOrderPdf(string $html, string $filename): string
 {
-    ensureStoragePurchaseOrdersDir();
+    ensureUploadsDirectories();
 
     $autoloadPath = __DIR__ . "/../vendor/autoload.php";
     if (!file_exists($autoloadPath)) {
@@ -342,10 +335,10 @@ function renderPurchaseOrderPdf(string $html, string $filename): string
     $dompdf->setPaper("A4", "portrait");
     $dompdf->render();
 
-    $fullPath = STORAGE_DIR . "/purchase_orders/" . $filename;
+    $fullPath = UPLOADS_DIR . "/purchase_orders/" . $filename;
     file_put_contents($fullPath, $dompdf->output());
 
-    return "/storage/purchase_orders/" . $filename;
+    return UPLOADS_URL_BASE . "/purchase_orders/" . $filename;
 }
 
 function sendPdfEmail(string $toEmail, string $toName, string $subject, string $bodyHtml, string $attachmentAbsolutePath, string $attachmentName): void
