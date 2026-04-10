@@ -174,54 +174,81 @@ function initialsFromName(string $name): string
 
 function generateDocumentNumber(PDO $pdo, int $employeeId, string $type): string
 {
-    // Prefer session values (performance + avoids schema drift issues).
+    // Normalize document type for counter table lookup
+    $counterType = $type === "purchase_order" ? "purchase_order" : "invoice";
+    
+    // Get next unique number using atomic counter increment
+    $pdo->beginTransaction();
+    try {
+        // Lock and increment counter (FOR UPDATE ensures atomicity)
+        $counterStmt = $pdo->prepare(
+            "SELECT next_number FROM document_counters 
+             WHERE document_type = :type FOR UPDATE"
+        );
+        $counterStmt->execute([":type" => $counterType]);
+        $counterRow = $counterStmt->fetch();
+        
+        if (!$counterRow) {
+            // Initialize counter if doesn't exist
+            $initStmt = $pdo->prepare(
+                "INSERT INTO document_counters (document_type, next_number) VALUES (:type, 2)"
+            );
+            $initStmt->execute([":type" => $counterType]);
+            $nextNumber = 1;
+        } else {
+            $nextNumber = (int)$counterRow["next_number"];
+            // Increment for next call
+            $updateStmt = $pdo->prepare(
+                "UPDATE document_counters SET next_number = next_number + 1 
+                 WHERE document_type = :type"
+            );
+            $updateStmt->execute([":type" => $counterType]);
+        }
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    
+    // Get employee initials for prefix
     $user = currentUser();
-    $employeeCode = "";
     $initials = "";
-
+    
     if ($user && isset($user["id"]) && (int)$user["id"] === $employeeId) {
-        $employeeCode = strtoupper(trim((string)($user["employee_code"] ?? "")));
         $initials = strtoupper(trim((string)($user["initials"] ?? "")));
         if ($initials === "") {
             $initials = initialsFromName((string)($user["full_name"] ?? ""));
         }
     }
-
-    if ($employeeCode === "" || $initials === "") {
+    
+    if ($initials === "") {
         $select = dbHasColumn($pdo, "users", "initials")
-            ? "SELECT employee_code, initials, full_name FROM users WHERE id = :id"
-            : "SELECT employee_code, full_name FROM users WHERE id = :id";
+            ? "SELECT initials, full_name FROM users WHERE id = :id"
+            : "SELECT full_name FROM users WHERE id = :id";
         $employeeStmt = $pdo->prepare($select);
         $employeeStmt->execute([":id" => $employeeId]);
         $employee = $employeeStmt->fetch();
-
+        
         if (!$employee) {
             throw new RuntimeException("Employee not found.");
         }
-
-        $employeeCode = strtoupper(trim((string)($employee["employee_code"] ?? "")));
+        
         $initials = strtoupper(trim((string)($employee["initials"] ?? "")));
         if ($initials === "") {
             $initials = initialsFromName((string)($employee["full_name"] ?? ""));
         }
     }
-
-    $prefix = $employeeCode . $initials;
-    $middle = $type === "purchase_order" ? "-PO-" : "-";
-    $table = $type === "purchase_order" ? "purchase_orders" : "invoices";
-    $col = $type === "purchase_order" ? "po_number" : "invoice_number";
-
-    // Safer increment than COUNT() (COUNT breaks if rows are deleted).
-    // Extract numeric suffix and compute next max + 1.
-    $maxStmt = $pdo->prepare(
-        "SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX({$col}, '-', -1) AS UNSIGNED)), 0) AS max_num
-         FROM {$table}
-         WHERE {$col} LIKE :like_prefix"
-    );
-    $maxStmt->execute([":like_prefix" => $prefix . $middle . "%"]);
-    $next = (int)$maxStmt->fetchColumn() + 1;
-
-    return $prefix . $middle . str_pad((string)$next, 5, "0", STR_PAD_LEFT);
+    
+    // Format: POs use IA-PO-00001, Invoices use IA000001
+    if ($type === "purchase_order") {
+        $employeeStmt = $pdo->prepare("SELECT employee_code FROM users WHERE id = :id");
+        $employeeStmt->execute([":id" => $employeeId]);
+        $empRow = $employeeStmt->fetch();
+        $employeeCode = strtoupper(trim((string)($empRow["employee_code"] ?? "")));
+        return $employeeCode . $initials . "-PO-" . str_pad((string)$nextNumber, 5, "0", STR_PAD_LEFT);
+    }
+    
+    return $initials . str_pad((string)$nextNumber, 6, "0", STR_PAD_LEFT);
 }
 
 function ensurePdfDirectories(): void

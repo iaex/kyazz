@@ -1,195 +1,353 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . "/includes/auth.php";
+requireAuth();
+
+$customers = $pdo->query("SELECT id, name FROM customers ORDER BY name ASC")->fetchAll();
+$products = [];
+try {
+    $products = $pdo->query("SELECT id, sku, name, stock_qty FROM products ORDER BY name ASC")->fetchAll();
+} catch (Throwable $e) {
+    $products = [];
+}
+
+$productOptionsHtml = '<option value="">Select product (optional)</option>';
+foreach ($products as $p) {
+    $productOptionsHtml .= '<option value="' . (int)$p["id"] . '">' . e($p["sku"] . ' - ' . $p["name"] . ' (Stock: ' . $p["stock_qty"] . ')') . '</option>';
+}
+?>
 <?php include "include/head.php" ?>
-	<?php include "include/header.php" ?>
-			<!-- end: header -->
+<?php include "include/header.php" ?>
+<?php include "include/sidebar.php" ?>
+<section role="main" class="content-body">
+    <header class="page-header">
+        <h2>Invoice</h2>
+        <div class="right-wrapper text-end">
+            <ol class="breadcrumbs">
+                <li>
+                    <a href="index.php">
+                        <i class="bx bx-home-alt"></i>
+                    </a>
+                </li>
+                <li><span>Documents</span></li>
+                <li><span>Invoice</span></li>
+            </ol>
+            <a class="sidebar-right-toggle" data-open="sidebar-right"><i class="fas fa-chevron-left"></i></a>
+        </div>
+    </header>
 
-			<?php include "include/sidebar.php" ?>
-				<section role="main" class="content-body">
-					<header class="page-header">
-						<h2>Kyazz.com</h2>
+    <div class="row">
+        <div class="col-lg-12 mb-3">
+            <section class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h4 class="mb-0">Create Invoice</h4>
+                            <p class="text-muted">Create professional proforma invoices with complete bank and customer details.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="<?= BASE_URL ?>/modules/invoices/list.php" class="btn btn-outline-info">View All Invoices</a>
+                            <a href="index.php" class="btn btn-outline-secondary">Back to Dashboard</a>
+                        </div>
+                    </div>
 
-						<div class="right-wrapper text-end">
-							<ol class="breadcrumbs">
-								<li>
-									<a href="index.html">
-										<i class="bx bx-home-alt"></i>
-									</a>
-								</li>
+                    <form method="POST" action="<?= BASE_URL ?>/modules/invoices/store.php" id="invoiceForm">
+                        <input type="hidden" name="_csrf" value="<?= e(csrfToken()) ?>">
 
-								<li><span>Layouts</span></li>
+                        <div class="row gy-4">
+                            <div class="col-lg-12">
+                                <section class="card card-modern">
+                                    <div class="card-header">
+                                        <h4 class="card-title">Invoice Header</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-3">
+                                                <label class="form-label">Invoice No</label>
+                                                <input type="text" name="invoice_number" class="form-control" placeholder="e.g. IA000001">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Date</label>
+                                                <input type="date" name="invoice_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Shipping Terms</label>
+                                                <input type="text" name="shipping_terms" class="form-control" placeholder="e.g. EXW HongKong">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Payment Term</label>
+                                                <input type="text" name="payment_term" class="form-control" placeholder="e.g. 100% TT ADV">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Delivery Term</label>
+                                                <input type="text" name="delivery_term" class="form-control" placeholder="e.g. GIF">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
 
-								<li><span>Kyazz.com</span></li>
+                            <div class="col-lg-6">
+                                <section class="card card-modern">
+                                    <div class="card-header">
+                                        <h4 class="card-title">Billed To</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Customer</label>
+                                            <select name="customer_id" class="form-select" required>
+                                                <option value="">Select customer</option>
+                                                <?php foreach ($customers as $customer): ?>
+                                                    <option value="<?= (int)$customer["id"] ?>"><?= e($customer["name"]) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Attn</label>
+                                            <input type="text" name="customer_attn" class="form-control" placeholder="e.g. Mr Alex">
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Tel</label>
+                                                <input type="text" name="customer_tel" class="form-control" placeholder="Customer telephone">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Email</label>
+                                                <input type="email" name="customer_email" class="form-control" placeholder="Customer email">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
 
-							</ol>
+                            <div class="col-lg-6">
+                                <section class="card card-modern">
+                                    <div class="card-header">
+                                        <h4 class="card-title">From</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Company</label>
+                                            <input type="text" name="company_name" class="form-control" value="Kyazz Electronics Network B.V." readonly>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Sales</label>
+                                            <input type="text" name="sales_person" class="form-control" placeholder="e.g. Musaddiq Ibrahim">
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Phone</label>
+                                                <input type="text" name="sales_phone" class="form-control" placeholder="e.g. +31208004850 EXT: 105">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Email</label>
+                                                <input type="email" name="sales_email" class="form-control" placeholder="e.g. musaddiq@kyazz.com">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
 
-							<a class="sidebar-right-toggle" data-open="sidebar-right"><i class="fas fa-chevron-left"></i></a>
-						</div>
-					</header>
+                            <div class="col-lg-12">
+                                <section class="card card-modern">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h4 class="card-title mb-0">Invoice Items</h4>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="addRow('invoiceItemsTable')">Add Item</button>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-striped" id="invoiceItemsTable" data-total-id="invoiceTotal">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Item</th>
+                                                        <th>PART NO</th>
+                                                        <th>BRAND</th>
+                                                        <th>Unit Price $</th>
+                                                        <th>QTY</th>
+                                                        <th>Total Cost</th>
+                                                        <th>DC</th>
+                                                        <th>LT</th>
+                                                        <th></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td><input name="item_no[]" type="number" min="1" value="1" class="form-control" readonly></td>
+                                                        <td><input name="part_no[]" class="form-control" placeholder="Part number"></td>
+                                                        <td><input name="brand[]" class="form-control" placeholder="Brand"></td>
+                                                        <td><input name="price[]" type="number" step="0.01" min="0" value="0.00" class="form-control item-price" required></td>
+                                                        <td><input name="qty[]" type="number" min="1" value="1" class="form-control item-qty" required></td>
+                                                        <td><input class="form-control item-total" readonly value="$0.00"></td>
+                                                        <td><input name="dc[]" class="form-control" placeholder="DC"></td>
+                                                        <td><input name="lt[]" class="form-control" placeholder="LT"></td>
+                                                        <td><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">X</button></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
 
-					<!-- start: page -->
-					<div class="row">
-						<div class="col-lg-12 mb-3">
-							<section class="card">
-								<div class="card-body">
-									<div class="row">
-										<div class="col-xl-12">
-											<!-- start: page -->
-<section class="card">
-						<div class="card-body">
-							<div class="invoice">
-								<header class="clearfix">
-									<div class="row">
-										<div class="col-sm-6 mt-3">
-											<h2 class="h2 mt-0 mb-1 text-dark font-weight-bold">INVOICE</h2>
-											<h4 class="h4 m-0 text-dark font-weight-bold">#76598345</h4>
-										</div>
-										<div class="col-sm-6 text-end mt-3 mb-3">
-											<address class="ib me-5">
-												Okler Themes Ltd
-												<br/>
-												123 Porto Street, New York, USA
-												<br/>
-												Phone: +12 3 4567-8901
-												<br/>
-												okler@okler.net
-											</address>
-											<div class="ib">
-												<img src="img/invoice-logo.png" alt="OKLER Themes" />
-											</div>
-										</div>
-									</div>
-								</header>
-								<div class="bill-info">
-									<div class="row">
-										<div class="col-md-6">
-											<div class="bill-to">
-												<p class="h5 mb-1 text-dark font-weight-semibold">To:</p>
-												<address>
-													Envato
-													<br/>
-													121 King Street, Melbourne, Australia
-													<br/>
-													Phone: +61 3 8376 6284
-													<br/>
-													info@envato.com
-												</address>
-											</div>
-										</div>
-										<div class="col-md-6">
-											<div class="bill-data text-end">
-												<p class="mb-0">
-													<span class="text-dark">Invoice Date:</span>
-													<span class="value">05/20/2023</span>
-												</p>
-												<p class="mb-0">
-													<span class="text-dark">Due Date:</span>
-													<span class="value">06/20/2023</span>
-												</p>
-											</div>
-										</div>
-									</div>
-								</div>
+                                        <div class="d-flex justify-content-end align-items-center mt-4">
+                                            <div class="text-end">
+                                                <div class="text-muted small">Grand Total</div>
+                                                <div class="fs-4 fw-bold" id="invoiceTotal">$0.00</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
 
-								<table class="table table-responsive-md invoice-items">
-									<thead>
-										<tr class="text-dark">
-											<th id="cell-id"     class="font-weight-semibold">#</th>
-											<th id="cell-item"   class="font-weight-semibold">Item</th>
-											<th id="cell-desc"   class="font-weight-semibold">Description</th>
-											<th id="cell-price"  class="text-center font-weight-semibold">Price</th>
-											<th id="cell-qty"    class="text-center font-weight-semibold">Quantity</th>
-											<th id="cell-total"  class="text-center font-weight-semibold">Total</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr>
-											<td><input class="w-100" type="text"></td>
-											<td class="font-weight-semibold text-dark"><input class=" w-100" type="text"></td>
-											<td><input type="text"></td>
-											<td class="text-center">$14.00</td>
-											<td class="text-center">2</td>
-											<td class="text-center">$28.00</td>
-										</tr>
-										<tr>
-											<td>654321</td>
-											<td class="font-weight-semibold text-dark">Tucson HTML5 Template</td>
-											<td>Awesome Website Template</td>
-											<td class="text-center">$17.00</td>
-											<td class="text-center">1</td>
-											<td class="text-center">$17.00</td>
-										</tr>
-									</tbody>
-								</table>
+                            <div class="col-lg-12">
+                                <section class="card card-modern">
+                                    <div class="card-header">
+                                        <h4 class="card-title">Bank Information</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Beneficiary Name</label>
+                                                <input type="text" name="bank_beneficiary" class="form-control" value="Kyazz Electronics Network B. V." readonly>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Bank</label>
+                                                <input type="text" name="bank_name" class="form-control" value="ING Bank" readonly>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Bank Address</label>
+                                                <input type="text" name="bank_address" class="form-control" value="Houtplein 9, 2012 DD Haarlem, Netherlands" readonly>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Account No</label>
+                                                <input type="text" name="account_no" class="form-control" value="NL88 INGB 0116 8810 11" readonly>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Swift Code/BIC</label>
+                                                <input type="text" name="swift_code" class="form-control" value="INGBNL2A" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
 
-								<div class="invoice-summary">
-									<div class="row justify-content-end">
-										<div class="col-sm-4">
-											<table class="table h6 text-dark">
-												<tbody>
-													<tr class="b-top-0">
-														<td colspan="2">Subtotal</td>
-														<td class="text-start">$73.00</td>
-													</tr>
-													<tr>
-														<td colspan="2">Shipping</td>
-														<td class="text-start">$0.00</td>
-													</tr>
-													<tr class="h4">
-														<td colspan="2">Grand Total</td>
-														<td class="text-start">$73.00</td>
-													</tr>
-												</tbody>
-											</table>
-										</div>
-									</div>
-								</div>
-							</div>
-							<div class="d-grid gap-3 d-md-flex justify-content-md-end me-4">
-								<a href="#" class="btn btn-default">Submit Invoice</a>
-								<a href="pages-invoice-print.html" target="_blank" class="btn btn-primary ms-3"><i class="fas fa-print"></i> Print</a>
-							</div>
-						</div>
-					</section>
-					
+                            <div class="col-lg-12">
+                                <section class="card card-modern">
+                                    <div class="card-header">
+                                        <h4 class="card-title">Contact Information</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-3">
+                                                <label class="form-label">Tel</label>
+                                                <input type="text" name="contact_tel" class="form-control" value="+31208004850" readonly>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Email</label>
+                                                <input type="email" name="contact_email" class="form-control" value="office@kyazz.com" readonly>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Web</label>
+                                                <input type="text" name="contact_web" class="form-control" value="www.kyazz.nl" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                            <div class="col-lg-12">
+                                <div class="d-flex flex-wrap gap-3 justify-content-end mt-3">
+                                    <button type="submit" class="btn btn-success btn-lg">Submit Invoice</button>
+                                    <button type="button" class="btn btn-secondary btn-lg" onclick="window.print();">Print Draft</button>
+                                </div>
+                                <p class="text-muted small mt-2">Save the invoice first, then use print to generate a paper copy or PDF from your browser.</p>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
 
-					<!-- end: page -->
-				</section>
-										</div>
-										
-									</div>
-								</div>
-							</section>
-						</div>
-						<div class="col-lg-6">
-							<div class="row mb-3">
-								
-							</div>
-							<div class="row">
-								
-								<div class="col-xl-6">
-									
-								</div>
-							</div>
-						</div>
-					</div>
+    <?php include "include/sidebar-right.php" ?>
+</section>
 
-					<div class="row pt-4">
-						<div class="col-lg-6 mb-4 mb-lg-0">
-							
-						</div>
-						<div class="col-lg-6">
-							
-							</section>
-						</div>
-					</div>
+<script>
+function formatCurrency(value) {
+    return '$' + Number(value || 0).toFixed(2);
+}
 
-					
-					
-					<!-- end: page -->
-				</section>
-			</div>
+function updateTableTotals(table) {
+    const totalId = table.dataset.totalId;
+    let total = 0;
+    table.querySelectorAll('tbody tr').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty')?.value || 0) || 0;
+        const price = parseFloat(row.querySelector('.item-price')?.value || 0) || 0;
+        const lineTotal = qty * price;
+        const totalField = row.querySelector('.item-total');
+        if (totalField) {
+            totalField.value = formatCurrency(lineTotal);
+        }
+        total += lineTotal;
+    });
+    const totalNode = document.getElementById(totalId);
+    if (totalNode) {
+        totalNode.textContent = formatCurrency(total);
+    }
+}
 
-			<?php include "include/sidebar-right.php" ?>
+function updateItemNumbers(table) {
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach((row, index) => {
+        const itemNoInput = row.querySelector('input[name="item_no[]"]');
+        if (itemNoInput) {
+            itemNoInput.value = index + 1;
+        }
+    });
+}
 
-		</section>
+function addRow(tableId) {
+    const table = document.getElementById(tableId);
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    const rows = tbody.querySelectorAll('tr');
+    const itemNo = rows.length + 1;
+    const row = document.createElement('tr');
+    row.innerHTML = `
+        <td><input name="item_no[]" type="number" min="1" value="${itemNo}" class="form-control" readonly></td>
+        <td><input name="part_no[]" class="form-control" placeholder="Part number"></td>
+        <td><input name="brand[]" class="form-control" placeholder="Brand"></td>
+        <td><input name="price[]" type="number" step="0.01" min="0" value="0.00" class="form-control item-price" required></td>
+        <td><input name="qty[]" type="number" min="1" value="1" class="form-control item-qty" required></td>
+        <td><input class="form-control item-total" readonly value="$0.00"></td>
+        <td><input name="dc[]" class="form-control" placeholder="DC"></td>
+        <td><input name="lt[]" class="form-control" placeholder="LT"></td>
+        <td><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">X</button></td>
+    `;
+    tbody.appendChild(row);
+    updateTableTotals(table);
+    updateItemNumbers(table);
+}
 
-		<?php include "include/footer.php" ?>
+function removeRow(button) {
+    const row = button.closest('tr');
+    if (!row) return;
+    const table = row.closest('table');
+    row.remove();
+    if (table) {
+        updateTableTotals(table);
+        updateItemNumbers(table);
+    }
+}
+
+document.addEventListener('input', event => {
+    if (event.target.matches('.item-qty, .item-price')) {
+        const table = event.target.closest('table');
+        if (table) {
+            updateTableTotals(table);
+        }
+    }
+});
+
+window.addEventListener('load', () => {
+    const table = document.getElementById('invoiceItemsTable');
+    if (table) updateTableTotals(table);
+});
+</script>
+<?php include "include/footer.php" ?>

@@ -4,6 +4,29 @@ declare(strict_types=1);
 require_once __DIR__ . "/../../includes/auth.php";
 requireAuth();
 
+// Ensure document_counters table exists (for unique document numbering)
+try {
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS document_counters (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            document_type VARCHAR(50) NOT NULL UNIQUE,
+            next_number INT NOT NULL DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )"
+    );
+    
+    // Initialize counters if they don't exist
+    $pdo->exec(
+        "INSERT INTO document_counters (document_type, next_number) VALUES 
+         ('invoice', 1),
+         ('purchase_order', 1)
+         ON DUPLICATE KEY UPDATE document_type=document_type"
+    );
+} catch (Exception $e) {
+    // Table likely already exists, continue
+}
+
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     redirect("/modules/purchase_orders/create.php");
 }
@@ -12,53 +35,85 @@ $csrf = requestString("_csrf", "", 64);
 verifyCsrfToken($csrf);
 
 $user = currentUser();
-$vendorId = requestInt("vendor_id", 0, 1);
-$poDate = requestDate("po_date", date("Y-m-d")) ?? date("Y-m-d");
-$productIds = requestArray("product_id");
+$poNumber = requestString("po_number", "", 60);
+$orderDate = requestDate("order_date", date("Y-m-d")) ?? date("Y-m-d");
+$paymentTerms = requestString("payment_terms", "", 100);
+$currency = requestString("currency", "USD", 10);
+$incoterms = requestString("incoterms", "", 50);
+$validityPeriod = requestString("validity_period", "", 50);
+$buyerName = requestString("buyer_name", "", 100);
+$buyerEmail = requestString("buyer_email", "", 100);
+$buyerPhone = requestString("buyer_phone", "", 50);
+$supplierCompany = requestString("supplier_company", "", 100);
+$supplierAddress = requestString("supplier_address", "", 1000);
+$supplierTel = requestString("supplier_tel", "", 50);
+$supplierFax = requestString("supplier_fax", "", 50);
+$supplierEmail = requestString("supplier_email", "", 100);
+$supplierAttn = requestString("supplier_attn", "", 100);
+$shipToCompany = requestString("ship_to_company", "", 100);
+$shipToContact = requestString("ship_to_contact", "", 100);
+$shipToAddress = requestString("ship_to_address", "", 1000);
+$shipToTel = requestString("ship_to_tel", "", 50);
+$remarksTerms = requestString("remarks_terms", "", 2000);
+
+$itemNos = requestArray("item_no");
+$partNos = requestArray("part_no");
 $descriptions = requestArray("description");
 $qtys = requestArray("qty");
+$units = requestArray("unit");
+$dcs = requestArray("dc");
 $prices = requestArray("price");
+$deliveryDates = requestArray("delivery_date");
 
-if ($vendorId <= 0) {
-    redirect("/modules/purchase_orders/create.php");
+if (empty($supplierCompany)) {
+    redirect("/invoice.php");
 }
 
 $items = [];
 $totalAmount = 0.0;
-if (!arrayCountsMatch($productIds, $descriptions, $qtys, $prices)) {
+if (!arrayCountsMatch($itemNos, $partNos, $descriptions, $qtys, $units, $dcs, $prices, $deliveryDates)) {
     throw new RuntimeException("Invalid item rows.");
 }
 for ($i = 0; $i < count($descriptions); $i++) {
-    $productId = is_numeric($productIds[$i] ?? null) ? (int)$productIds[$i] : 0;
+    $itemNo = is_numeric($itemNos[$i] ?? null) ? (int)$itemNos[$i] : 0;
+    $partNo = clampText((string)($partNos[$i] ?? ""), 100);
     $desc = clampText((string)($descriptions[$i] ?? ""), 255);
     $qty = is_numeric($qtys[$i] ?? null) ? (float)$qtys[$i] : 0.0;
+    $unit = clampText((string)($units[$i] ?? "PCS"), 20);
+    $dc = clampText((string)($dcs[$i] ?? ""), 50);
     $price = is_numeric($prices[$i] ?? null) ? (float)$prices[$i] : 0.0;
+    $deliveryDate = requestDate($deliveryDates[$i] ?? "", null);
     if ($desc === "" || $qty <= 0 || $price < 0) {
         continue;
     }
     $lineTotal = $qty * $price;
     $totalAmount += $lineTotal;
     $items[] = [
-        "product_id" => $productId > 0 ? $productId : null,
+        "item_no" => $itemNo,
+        "part_no" => $partNo,
         "description" => $desc,
         "quantity" => $qty,
+        "unit" => $unit,
+        "dc" => $dc,
         "unit_price" => $price,
         "line_total" => $lineTotal,
+        "delivery_date" => $deliveryDate,
     ];
 }
 
 if (!$items) {
-    redirect("/modules/purchase_orders/create.php");
+    redirect("/invoice.php");
 }
 
-// PO format: employee_code + initials + "-PO-" + 5 digit increment
-$poNumber = generateDocumentNumber($pdo, (int)$user["id"], "purchase_order");
-
-$vendorStmt = $pdo->prepare("SELECT name, email, phone, address FROM vendors WHERE id = :id");
-$vendorStmt->execute([":id" => $vendorId]);
-$vendor = $vendorStmt->fetch();
-if (!$vendor) {
-    redirect("/modules/purchase_orders/create.php");
+// PO format: if po_number provided, use it, else employee_code + initials + "-PO-" + 5 digit increment
+if ($poNumber !== "") {
+    $existsStmt = $pdo->prepare("SELECT COUNT(*) FROM purchase_orders WHERE po_number = :po_number");
+    $existsStmt->execute([":po_number" => $poNumber]);
+    if ((int)$existsStmt->fetchColumn() > 0) {
+        redirect("/invoice.php");
+    }
+} else {
+    $poNumber = generateDocumentNumber($pdo, (int)$user["id"], "purchase_order");
 }
 
 $empStmt = $pdo->prepare("SELECT full_name, employee_code FROM users WHERE id = :id");
@@ -68,50 +123,52 @@ $employee = $empStmt->fetch() ?: ["full_name" => $user["full_name"], "employee_c
 $pdo->beginTransaction();
 try {
     $poStmt = $pdo->prepare(
-        "INSERT INTO purchase_orders (po_number, vendor_id, user_id, po_date, total_amount, pdf_path)
-         VALUES (:po_number, :vendor_id, :user_id, :po_date, :total_amount, '')"
+        "INSERT INTO purchase_orders (po_number, vendor_id, user_id, po_date, total_amount, pdf_path, payment_terms, currency, incoterms, validity_period, buyer_name, buyer_email, buyer_phone, supplier_company, supplier_address, supplier_tel, supplier_fax, supplier_email, supplier_attn, ship_to_company, ship_to_contact, ship_to_address, ship_to_tel, remarks_terms)
+         VALUES (:po_number, :vendor_id, :user_id, :po_date, :total_amount, '', :payment_terms, :currency, :incoterms, :validity_period, :buyer_name, :buyer_email, :buyer_phone, :supplier_company, :supplier_address, :supplier_tel, :supplier_fax, :supplier_email, :supplier_attn, :ship_to_company, :ship_to_contact, :ship_to_address, :ship_to_tel, :remarks_terms)"
     );
     $poStmt->execute([
         ":po_number" => $poNumber,
-        ":vendor_id" => $vendorId,
+        ":vendor_id" => null,
         ":user_id" => (int)$user["id"],
-        ":po_date" => $poDate,
+        ":po_date" => $orderDate,
         ":total_amount" => $totalAmount,
+        ":payment_terms" => $paymentTerms,
+        ":currency" => $currency,
+        ":incoterms" => $incoterms,
+        ":validity_period" => $validityPeriod,
+        ":buyer_name" => $buyerName,
+        ":buyer_email" => $buyerEmail,
+        ":buyer_phone" => $buyerPhone,
+        ":supplier_company" => $supplierCompany,
+        ":supplier_address" => $supplierAddress,
+        ":supplier_tel" => $supplierTel,
+        ":supplier_fax" => $supplierFax,
+        ":supplier_email" => $supplierEmail,
+        ":supplier_attn" => $supplierAttn,
+        ":ship_to_company" => $shipToCompany,
+        ":ship_to_contact" => $shipToContact,
+        ":ship_to_address" => $shipToAddress,
+        ":ship_to_tel" => $shipToTel,
+        ":remarks_terms" => $remarksTerms,
     ]);
     $poId = (int)$pdo->lastInsertId();
 
-    $itemHasProduct = dbHasColumn($pdo, "purchase_order_items", "product_id");
-    $itemStmt = $itemHasProduct
-        ? $pdo->prepare(
-            "INSERT INTO purchase_order_items (purchase_order_id, product_id, description, quantity, unit_price, line_total)
-             VALUES (:purchase_order_id, :product_id, :description, :quantity, :unit_price, :line_total)"
-        )
-        : $pdo->prepare(
-            "INSERT INTO purchase_order_items (purchase_order_id, description, quantity, unit_price, line_total)
-             VALUES (:purchase_order_id, :description, :quantity, :unit_price, :line_total)"
-        );
+    $itemStmt = $pdo->prepare(
+        "INSERT INTO purchase_order_items (purchase_order_id, description, quantity, unit_price, line_total, part_no, unit, dc, delivery_date)
+         VALUES (:purchase_order_id, :description, :quantity, :unit_price, :line_total, :part_no, :unit, :dc, :delivery_date)"
+    );
     foreach ($items as $item) {
-        $params = [
+        $itemStmt->execute([
             ":purchase_order_id" => $poId,
             ":description" => $item["description"],
             ":quantity" => $item["quantity"],
             ":unit_price" => $item["unit_price"],
             ":line_total" => $item["line_total"],
-        ];
-        if ($itemHasProduct) {
-            $params[":product_id"] = $item["product_id"];
-        }
-        $itemStmt->execute($params);
-    }
-
-    // Increase stock for product-linked items
-    if (dbHasColumn($pdo, "products", "stock_qty") && $itemHasProduct) {
-        $stockStmt = $pdo->prepare("UPDATE products SET stock_qty = stock_qty + :qty WHERE id = :id");
-        foreach ($items as $item) {
-            if (!empty($item["product_id"])) {
-                $stockStmt->execute([":qty" => $item["quantity"], ":id" => (int)$item["product_id"]]);
-            }
-        }
+            ":part_no" => $item["part_no"],
+            ":unit" => $item["unit"],
+            ":dc" => $item["dc"],
+            ":delivery_date" => $item["delivery_date"],
+        ]);
     }
 
     $companyName = "Kyazz Company Ltd";
@@ -124,10 +181,14 @@ try {
         $itemsRows .= "
             <tr>
                 <td class='num'>{$n}</td>
+                <td>" . e($it["part_no"]) . "</td>
                 <td class='desc'>" . e($it["description"]) . "</td>
                 <td class='right'>" . number_format((float)$it["quantity"], 2) . "</td>
+                <td>" . e($it["unit"]) . "</td>
+                <td>" . e($it["dc"]) . "</td>
                 <td class='right'>{$currency}" . number_format((float)$it["unit_price"], 2) . "</td>
                 <td class='right'>{$currency}" . number_format((float)$it["line_total"], 2) . "</td>
+                <td>" . e($it["delivery_date"] ? $it["delivery_date"] : "") . "</td>
             </tr>
         ";
         $n++;
@@ -215,24 +276,47 @@ try {
             <div class='doc-title'>PURCHASE ORDER</div>
             <div class='doc-meta'>
                 <div><strong>PO #:</strong> " . e($poNumber) . "</div>
-                <div><strong>Date:</strong> " . e($poDate) . "</div>
-                <div><strong>Employee Code:</strong> " . e((string)$employee["employee_code"]) . "</div>
+                <div><strong>Date:</strong> " . e($orderDate) . "</div>
+                <div><strong>Payment Terms:</strong> " . e($paymentTerms) . "</div>
+                <div><strong>Currency:</strong> " . e($currency) . "</div>
+                <div><strong>Incoterms:</strong> " . e($incoterms) . "</div>
+                <div><strong>Validity Period:</strong> " . e($validityPeriod) . "</div>
             </div>
         </div>
         <div class='clearfix'></div>
     </div>
 
     <div class='row section'>
-        <div style='width:60%; float:left;'>
-            <div class='section-title'>Vendor</div>
-            <div>" . e((string)$vendor["name"]) . "</div>
-            <div class='small-text'>" . e((string)($vendor["email"] ?? "")) . "</div>
-            <div class='small-text'>" . e((string)($vendor["phone"] ?? "")) . "</div>
-            <div class='small-text'>" . nl2br(e((string)($vendor["address"] ?? ""))) . "</div>
+        <div style='width:50%; float:left;'>
+            <div class='section-title'>Supplier</div>
+            <div><strong>" . e($supplierCompany) . "</strong></div>
+            <div class='small-text'>Address: " . nl2br(e($supplierAddress)) . "</div>
+            <div class='small-text'>Tel: " . e($supplierTel) . "</div>
+            <div class='small-text'>Fax: " . e($supplierFax) . "</div>
+            <div class='small-text'>Email: " . e($supplierEmail) . "</div>
+            <div class='small-text'>ATTN: " . e($supplierAttn) . "</div>
         </div>
-        <div style='width:40%; float:right; text-align:right;'>
+        <div style='width:50%; float:left;'>
+            <div class='section-title'>Buyer</div>
+            <div><strong>" . e($buyerName) . "</strong></div>
+            <div class='small-text'>Email: " . e($buyerEmail) . "</div>
+            <div class='small-text'>Phone: " . e($buyerPhone) . "</div>
+        </div>
+        <div class='clearfix'></div>
+    </div>
+
+    <div class='row section'>
+        <div style='width:50%; float:left;'>
+            <div class='section-title'>Ship To</div>
+            <div><strong>" . e($shipToCompany) . "</strong></div>
+            <div class='small-text'>Contact: " . e($shipToContact) . "</div>
+            <div class='small-text'>Address: " . nl2br(e($shipToAddress)) . "</div>
+            <div class='small-text'>Tel: " . e($shipToTel) . "</div>
+        </div>
+        <div style='width:50%; float:left;'>
             <div class='section-title'>Prepared By</div>
             <div>" . e((string)$employee["full_name"]) . "</div>
+            <div class='small-text'>Employee Code: " . e((string)$employee["employee_code"]) . "</div>
         </div>
         <div class='clearfix'></div>
     </div>
@@ -241,10 +325,14 @@ try {
         <thead>
             <tr>
                 <th style='width:40px;'>#</th>
-                <th>Description</th>
-                <th style='width:80px;' class='right'>Qty</th>
-                <th style='width:95px;' class='right'>Unit Price</th>
-                <th style='width:110px;' class='right'>Line Total</th>
+                <th>Part No.</th>
+                <th>Description / Brand</th>
+                <th style='width:60px;'>Qty</th>
+                <th style='width:50px;'>Unit</th>
+                <th style='width:60px;'>DC</th>
+                <th style='width:80px;' class='right'>Unit Price</th>
+                <th style='width:80px;' class='right'>Amount</th>
+                <th style='width:80px;'>Delivery Date</th>
             </tr>
         </thead>
         <tbody>
@@ -259,6 +347,11 @@ try {
         </tr>
     </table>
     <div class='clearfix'></div>
+
+    <div class='section'>
+        <div class='section-title'>Remarks & Terms</div>
+        <div class='small-text'>" . nl2br(e($remarksTerms)) . "</div>
+    </div>
 
     <div class='footer'>
         <div class='footer-left'>

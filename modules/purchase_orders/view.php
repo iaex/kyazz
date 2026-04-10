@@ -26,13 +26,15 @@ require_once __DIR__ . "/../../includes/header.php";
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4>Purchase Order <?= e($po["po_number"]) ?></h4>
-    <div class="d-flex gap-2">
-        <a href="<?= BASE_URL ?>/modules/purchase_orders/index.php" class="btn btn-outline-secondary">Back</a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="<?= BASE_URL ?>/modules/purchase_orders/list.php" class="btn btn-outline-secondary">Back to List</a>
+        <a href="<?= BASE_URL ?>/modules/purchase_orders/edit.php?id=<?= (int)$po["id"] ?>" class="btn btn-warning">Edit</a>
         <form method="POST" action="<?= BASE_URL ?>/modules/purchase_orders/convert_to_invoice.php" class="d-inline">
             <input type="hidden" name="_csrf" value="<?= e(csrfToken()) ?>">
             <input type="hidden" name="purchase_order_id" value="<?= (int)$po["id"] ?>">
             <button class="btn btn-primary">Convert to Invoice</button>
         </form>
+        <a href="<?= BASE_URL ?>/modules/purchase_orders/delete.php?id=<?= (int)$po["id"] ?>" class="btn btn-danger">Delete</a>
     </div>
 </div>
 <div class="card mb-3"><div class="card-body">

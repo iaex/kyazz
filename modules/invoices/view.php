@@ -26,7 +26,11 @@ require_once __DIR__ . "/../../includes/header.php";
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4>Invoice <?= e($invoice["invoice_number"]) ?></h4>
-    <a href="<?= BASE_URL ?>/modules/invoices/list.php" class="btn btn-outline-secondary">Back</a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="<?= BASE_URL ?>/modules/invoices/list.php" class="btn btn-outline-secondary">Back to List</a>
+        <a href="<?= BASE_URL ?>/modules/invoices/edit.php?id=<?= (int)$inv["id"] ?>" class="btn btn-warning">Edit</a>
+        <a href="<?= BASE_URL ?>/modules/invoices/delete.php?id=<?= (int)$inv["id"] ?>" class="btn btn-danger">Delete</a>
+    </div>
 </div>
 <div class="card mb-3"><div class="card-body">
     <p><strong>Customer:</strong> <?= e($invoice["customer_name"]) ?></p>

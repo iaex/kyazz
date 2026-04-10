@@ -24,7 +24,7 @@
 				                    </li>
 				                    
 				                    <li class="nav-parent">
-				                        <a class="nav-link" href="invoice2.php">
+				                        <a class="nav-link" href="purchase_order.php">
 				                            <i class="bx bx-file" aria-hidden="true"></i>
 				                            <span>Purchase Orders</span>
 				                        </a>
@@ -110,7 +110,7 @@
 				                                        
 				                    
 				                    <li class="nav-parent">
-				                        <a class="nav-link" href="invoice0.php">
+				                        <a class="nav-link" href="invoice.php">
 				                            <i class="bx bx-detail" aria-hidden="true"></i>
 				                            <span>Invoices</span>
 				                        </a>
@@ -137,42 +137,13 @@
 				                            </li>
 				                        </ul>
 				                    </li>
-				                    <li class="nav-parent">
-				                        <a class="nav-link" href="#">
-				                            <i class="bx bx-table" aria-hidden="true"></i>
-				                            <span>Tables</span>
-				                        </a>
-				                        <ul class="nav nav-children">
-				                            <li>
-				                                <a class="nav-link" href="tables-basic.html">
-				                                    Basic
-				                                </a>
-				                            </li>
-				                            <li>
-				                                <a class="nav-link" href="tables-advanced.html">
-				                                    Advanced
-				                                </a>
-				                            </li>
-				                            <li>
-				                                <a class="nav-link" href="tables-responsive.html">
-				                                    Responsive
-				                                </a>
-				                            </li>
-				                            <li>
-				                                <a class="nav-link" href="tables-editable.html">
-				                                    Editable
-				                                </a>
-				                            </li>
-				                            <li>
-				                                <a class="nav-link" href="tables-ajax.html">
-				                                    Ajax
-				                                </a>
-				                            </li>
-				                            <li>
-				                                <a class="nav-link" href="tables-pricing.html">
-				                                    Pricing
-				                                </a>
-				                            </li>
+                                        <li class="nav-parent">
+                                            <a class="nav-link" href="storage.php">
+                                                <i class="bx bx-folder-open" aria-hidden="true"></i>
+                                                <span>Generated PDFs</span>
+                                            </a>
+                                        </li>
+                                        
 				                        </ul>
 				                    </li>
 				                    
