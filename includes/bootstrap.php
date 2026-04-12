@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Enable error details early so debugging is straightforward.
-$debug = false;
+$debug = true;
 if (isset($_SERVER["APP_DEBUG"]) && is_string($_SERVER["APP_DEBUG"])) {
     $debug = $_SERVER["APP_DEBUG"] === "1";
 } else {

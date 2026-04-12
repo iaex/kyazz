@@ -1,0 +1,14 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../includes/auth.php';
+requireAuth();
+$q=trim($_GET['q']??''); $invoiceRows=[]; $poRows=[]; $auditRows=[];
+if($q!==''){
+ $like='%'.$q.'%';
+ $stmt=$pdo->prepare('SELECT id, invoice_number, invoice_date, total_amount FROM invoices WHERE invoice_number LIKE :q OR customer_email LIKE :q OR sales_person LIKE :q ORDER BY id DESC LIMIT 25'); $stmt->execute([':q'=>$like]); $invoiceRows=$stmt->fetchAll();
+ $stmt=$pdo->prepare('SELECT id, po_number, po_date, total_amount, supplier_company FROM purchase_orders WHERE po_number LIKE :q OR supplier_company LIKE :q OR buyer_name LIKE :q ORDER BY id DESC LIMIT 25'); $stmt->execute([':q'=>$like]); $poRows=$stmt->fetchAll();
+ if(tableExists($pdo,'document_audit_logs')){ $stmt=$pdo->prepare('SELECT document_type, document_number, action, actor_name, created_at FROM document_audit_logs WHERE document_number LIKE :q OR actor_name LIKE :q OR action LIKE :q ORDER BY id DESC LIMIT 25'); $stmt->execute([':q'=>$like]); $auditRows=$stmt->fetchAll(); }
+}
+require_once __DIR__ . '/../../include/head.php'; require_once __DIR__ . '/../../include/header.php'; require_once __DIR__ . '/../../include/sidebar.php';
+?>
+<section role="main" class="content-body"><header class="page-header"><h2>Global Search</h2></header><div class="row"><div class="col-lg-12"><section class="card"><div class="card-body"><form class="mb-4"><div class="input-group"><input name="q" value="<?= e($q) ?>" class="form-control" placeholder="Search invoice no, PO no, supplier, actor, action..."><button class="btn btn-primary">Search</button></div></form><?php if($q!==''): ?><h5>Invoices</h5><ul><?php foreach($invoiceRows as $r): ?><li><a href="<?= BASE_URL ?>/modules/invoices/view.php?id=<?= (int)$r['id'] ?>"><?= e($r['invoice_number']) ?></a> — $<?= number_format((float)$r['total_amount'],2) ?></li><?php endforeach; if(!$invoiceRows): ?><li class="text-muted">No invoice matches.</li><?php endif; ?></ul><h5>Purchase Orders</h5><ul><?php foreach($poRows as $r): ?><li><a href="<?= BASE_URL ?>/modules/purchase_orders/view.php?id=<?= (int)$r['id'] ?>"><?= e($r['po_number']) ?></a> — <?= e((string)($r['supplier_company']?:'')) ?></li><?php endforeach; if(!$poRows): ?><li class="text-muted">No PO matches.</li><?php endif; ?></ul><h5>Audit</h5><ul><?php foreach($auditRows as $r): ?><li><?= e(strtoupper($r['document_type'])) ?> — <?= e($r['document_number']) ?> — <?= e($r['action']) ?> — <?= e((string)($r['actor_name']?:'System')) ?></li><?php endforeach; if(!$auditRows): ?><li class="text-muted">No audit matches.</li><?php endif; ?></ul><?php endif; ?></div></section></div></div><?php require_once __DIR__ . '/../../include/sidebar-right.php'; ?></section><?php require_once __DIR__ . '/../../include/footer.php'; ?>

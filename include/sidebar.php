@@ -17,7 +17,7 @@
 
 				                <ul class="nav nav-main">
 				                    <li>
-				                        <a class="nav-link" href="/admin_kyazz">
+				                        <a class="nav-link" href="dashboard.php">
 				                            <i class="bx bx-home-alt" aria-hidden="true"></i>
 				                            <span>Dashboard</span>
 				                        </a>                        

@@ -19,6 +19,16 @@ function currentUser(): ?array
     return $_SESSION["user"] ?? null;
 }
 
+function currentUserId(): int
+{
+    return (int)(currentUser()["id"] ?? 0);
+}
+
+function currentUserRole(): string
+{
+    return (string)(currentUser()["role"] ?? "guest");
+}
+
 function requestValue(string $key): mixed
 {
     return $_POST[$key] ?? $_GET[$key] ?? null;
@@ -30,11 +40,12 @@ function requestString(string $key, string $default = "", int $maxLen = 255): st
     if ($val === null) {
         return $default;
     }
-    $str = is_string($val) ? $val : (string)$val;
-    $str = trim($str);
+
+    $str = trim((string)$val);
     if ($maxLen > 0 && mb_strlen($str) > $maxLen) {
         $str = mb_substr($str, 0, $maxLen);
     }
+
     return $str;
 }
 
@@ -44,16 +55,20 @@ function requestInt(string $key, int $default = 0, ?int $min = null, ?int $max =
     if ($val === null || $val === "") {
         return $default;
     }
+
     $intVal = filter_var($val, FILTER_VALIDATE_INT);
     if ($intVal === false) {
         return $default;
     }
+
     if ($min !== null && $intVal < $min) {
         return $default;
     }
+
     if ($max !== null && $intVal > $max) {
         return $default;
     }
+
     return (int)$intVal;
 }
 
@@ -63,40 +78,44 @@ function requestFloat(string $key, float $default = 0.0, ?float $min = null, ?fl
     if ($val === null || $val === "") {
         return $default;
     }
+
     if (!is_numeric($val)) {
         return $default;
     }
+
     $floatVal = (float)$val;
     if ($min !== null && $floatVal < $min) {
         return $default;
     }
+
     if ($max !== null && $floatVal > $max) {
         return $default;
     }
+
     return $floatVal;
+}
+
+function parseDateValue(mixed $value, ?string $default = null): ?string
+{
+    if ($value === null || $value === "") {
+        return $default;
+    }
+
+    $str = trim((string)$value);
+    $dt = DateTime::createFromFormat("Y-m-d", $str);
+
+    return ($dt && $dt->format("Y-m-d") === $str) ? $str : $default;
 }
 
 function requestDate(string $key, ?string $default = null): ?string
 {
-    $val = requestValue($key);
-    if ($val === null || $val === "") {
-        return $default;
-    }
-    $str = is_string($val) ? trim($val) : (string)$val;
-    $dt = DateTime::createFromFormat("Y-m-d", $str);
-    if (!$dt || $dt->format("Y-m-d") !== $str) {
-        return $default;
-    }
-    return $str;
+    return parseDateValue(requestValue($key), $default);
 }
 
 function requestArray(string $key): array
 {
     $val = requestValue($key);
-    if (!is_array($val)) {
-        return [];
-    }
-    return $val;
+    return is_array($val) ? $val : [];
 }
 
 function arrayCountsMatch(array ...$arrays): bool
@@ -104,37 +123,87 @@ function arrayCountsMatch(array ...$arrays): bool
     if (!$arrays) {
         return true;
     }
+
     $first = count($arrays[0]);
     foreach ($arrays as $arr) {
         if (count($arr) !== $first) {
             return false;
         }
     }
+
     return true;
 }
 
 function clampText(string $text, int $maxLen): string
 {
-    $t = trim($text);
-    if ($maxLen > 0 && mb_strlen($t) > $maxLen) {
-        $t = mb_substr($t, 0, $maxLen);
+    $text = trim($text);
+    if ($maxLen > 0 && mb_strlen($text) > $maxLen) {
+        $text = mb_substr($text, 0, $maxLen);
     }
-    return $t;
+
+    return $text;
+}
+
+function normalizeEmail(string $email): string
+{
+    return strtolower(trim($email));
+}
+
+function initialsFromName(string $name): string
+{
+    $parts = preg_split("/\s+/", trim($name)) ?: [];
+    $initials = "";
+
+    foreach ($parts as $part) {
+        if ($part !== "") {
+            $initials .= strtoupper($part[0]);
+        }
+    }
+
+    return $initials !== "" ? $initials : "NA";
 }
 
 function dbHasColumn(PDO $pdo, string $table, string $column): bool
 {
     static $cache = [];
     $key = strtolower($table . "." . $column);
+
     if (array_key_exists($key, $cache)) {
         return (bool)$cache[$key];
     }
 
     $stmt = $pdo->prepare(
-        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c"
+        "SELECT COUNT(*)
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table AND COLUMN_NAME = :column"
     );
-    $stmt->execute([":t" => $table, ":c" => $column]);
+    $stmt->execute([
+        ":table" => $table,
+        ":column" => $column,
+    ]);
+
+    $cache[$key] = ((int)$stmt->fetchColumn() > 0);
+    return (bool)$cache[$key];
+}
+
+function tableExists(PDO $pdo, string $table): bool
+{
+    static $cache = [];
+    $key = strtolower($table);
+
+    if (array_key_exists($key, $cache)) {
+        return (bool)$cache[$key];
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*)
+         FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table"
+    );
+    $stmt->execute([
+        ":table" => $table,
+    ]);
+
     $cache[$key] = ((int)$stmt->fetchColumn() > 0);
     return (bool)$cache[$key];
 }
@@ -144,6 +213,7 @@ function csrfToken(): string
     if (empty($_SESSION["_csrf"])) {
         $_SESSION["_csrf"] = bin2hex(random_bytes(32));
     }
+
     return (string)$_SESSION["_csrf"];
 }
 
@@ -155,94 +225,341 @@ function verifyCsrfToken(?string $token): void
     }
 }
 
-function normalizeEmail(string $email): string
+function setFlash(string $type, string $message): void
 {
-    return strtolower(trim($email));
+    $_SESSION["_flash"] = [
+        "type" => $type,
+        "message" => $message,
+    ];
 }
 
-function initialsFromName(string $name): string
+function getFlash(): ?array
 {
-    $parts = preg_split("/\s+/", trim($name));
-    $initials = "";
-    foreach ($parts as $part) {
-        if ($part !== "") {
-            $initials .= strtoupper($part[0]);
-        }
+    $flash = $_SESSION["_flash"] ?? null;
+    unset($_SESSION["_flash"]);
+
+    return is_array($flash) ? $flash : null;
+}
+
+function rememberIntendedUrl(?string $uri = null): void
+{
+    $uri = $uri ?: ($_SERVER["REQUEST_URI"] ?? null);
+    if (!$uri || str_contains($uri, "/modules/users/signin.php")) {
+        return;
     }
-    return $initials ?: "NA";
+
+    $_SESSION["intended_url"] = $uri;
 }
 
-function generateDocumentNumber(PDO $pdo, int $employeeId, string $type, ?int $year = null): string
+function consumeIntendedUrl(): ?string
 {
-    $year = $year ?? (int)date("Y");
+    $uri = $_SESSION["intended_url"] ?? null;
+    unset($_SESSION["intended_url"]);
+
+    return is_string($uri) ? $uri : null;
+}
+
+function absoluteBaseUrl(): string
+{
+    $isHttps = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+        || ((int)($_SERVER["SERVER_PORT"] ?? 80) === 443);
+    $scheme = $isHttps ? "https" : "http";
+    $host = (string)($_SERVER["HTTP_HOST"] ?? "localhost");
+
+    return $scheme . "://" . $host . BASE_URL;
+}
+
+function generateUuid(): string
+{
+    $data = random_bytes(16);
+    $data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
+    $data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
+
+    $hex = bin2hex($data);
+
+    return sprintf(
+        "%s-%s-%s-%s-%s",
+        substr($hex, 0, 8),
+        substr($hex, 8, 4),
+        substr($hex, 12, 4),
+        substr($hex, 16, 4),
+        substr($hex, 20, 12)
+    );
+}
+
+function uuidV4(): string
+{
+    return generateUuid();
+}
+
+function getUserInitials(PDO $pdo, int $userId): string
+{
+    $user = currentUser();
+    if ($user && (int)($user["id"] ?? 0) === $userId) {
+        $initials = strtoupper(trim((string)($user["initials"] ?? "")));
+        return $initials !== "" ? $initials : initialsFromName((string)($user["full_name"] ?? ""));
+    }
+
+    $select = dbHasColumn($pdo, "users", "initials")
+        ? "SELECT initials, full_name FROM users WHERE id = :id"
+        : "SELECT full_name FROM users WHERE id = :id";
+
+    $stmt = $pdo->prepare($select);
+    $stmt->execute([":id" => $userId]);
+    $row = $stmt->fetch();
+
+    if (!$row) {
+        throw new RuntimeException("User not found.");
+    }
+
+    $initials = strtoupper(trim((string)($row["initials"] ?? "")));
+    return $initials !== "" ? $initials : initialsFromName((string)($row["full_name"] ?? ""));
+}
+
+function ensureUserCounterRow(PDO $pdo, int $userId, string $documentType): void
+{
+    if (!tableExists($pdo, "user_document_counters")) {
+        return;
+    }
+
+    $stmt = $pdo->prepare(
+        "INSERT INTO user_document_counters (user_id, document_type, next_number)
+         VALUES (:user_id, :document_type, 1)
+         ON DUPLICATE KEY UPDATE document_type = VALUES(document_type)"
+    );
+    $stmt->execute([
+        ":user_id" => $userId,
+        ":document_type" => $documentType,
+    ]);
+}
+
+function peekLegacyDocumentNumber(PDO $pdo, int $userId, string $type): string
+{
+    $year = (int)date("Y");
+    $counterType = $type === "purchase_order" ? "purchase_order" : "invoice";
+    $nextNumber = 1;
+
+    if (tableExists($pdo, "document_counters")) {
+        $stmt = $pdo->prepare("SELECT next_number FROM document_counters WHERE document_type = :type LIMIT 1");
+        $stmt->execute([":type" => $counterType]);
+        $nextNumber = max(1, (int)($stmt->fetchColumn() ?: 1));
+    }
+
+    $initials = getUserInitials($pdo, $userId);
+    $sequence = str_pad((string)$nextNumber, 6, "0", STR_PAD_LEFT);
+    $prefix = $initials . "-" . $year;
+
+    return $counterType === "purchase_order"
+        ? $prefix . "-PO-" . $sequence
+        : $prefix . "-" . $sequence;
+}
+
+function generateLegacyDocumentNumber(PDO $pdo, int $userId, string $type): string
+{
+    $year = (int)date("Y");
     $counterType = $type === "purchase_order" ? "purchase_order" : "invoice";
 
+    if (!tableExists($pdo, "document_counters")) {
+        return peekLegacyDocumentNumber($pdo, $userId, $type);
+    }
+
     $pdo->beginTransaction();
+
     try {
         $counterStmt = $pdo->prepare(
-            "SELECT next_number FROM document_counters 
-             WHERE document_type = :type FOR UPDATE"
+            "SELECT next_number
+             FROM document_counters
+             WHERE document_type = :type
+             FOR UPDATE"
         );
         $counterStmt->execute([":type" => $counterType]);
         $counterRow = $counterStmt->fetch();
 
         if (!$counterRow) {
             $initStmt = $pdo->prepare(
-                "INSERT INTO document_counters (document_type, next_number) VALUES (:type, 2)"
+                "INSERT INTO document_counters (document_type, next_number)
+                 VALUES (:type, 2)"
             );
             $initStmt->execute([":type" => $counterType]);
             $nextNumber = 1;
         } else {
             $nextNumber = (int)$counterRow["next_number"];
             $updateStmt = $pdo->prepare(
-                "UPDATE document_counters SET next_number = next_number + 1 
+                "UPDATE document_counters
+                 SET next_number = next_number + 1
                  WHERE document_type = :type"
             );
             $updateStmt->execute([":type" => $counterType]);
         }
 
         $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $e;
     }
 
-    $user = currentUser();
-    $initials = "";
-
-    if ($user && isset($user["id"]) && (int)$user["id"] === $employeeId) {
-        $initials = strtoupper(trim((string)($user["initials"] ?? "")));
-        if ($initials === "") {
-            $initials = initialsFromName((string)($user["full_name"] ?? ""));
-        }
-    }
-
-    if ($initials === "") {
-        $select = dbHasColumn($pdo, "users", "initials")
-            ? "SELECT initials, full_name FROM users WHERE id = :id"
-            : "SELECT full_name FROM users WHERE id = :id";
-        $employeeStmt = $pdo->prepare($select);
-        $employeeStmt->execute([":id" => $employeeId]);
-        $employee = $employeeStmt->fetch();
-
-        if (!$employee) {
-            throw new RuntimeException("Employee not found.");
-        }
-
-        $initials = strtoupper(trim((string)($employee["initials"] ?? "")));
-        if ($initials === "") {
-            $initials = initialsFromName((string)($employee["full_name"] ?? ""));
-        }
-    }
-
+    $initials = getUserInitials($pdo, $userId);
     $sequence = str_pad((string)$nextNumber, 6, "0", STR_PAD_LEFT);
     $prefix = $initials . "-" . $year;
 
-    if ($type === "purchase_order") {
-        return $prefix . "-PO-" . $sequence;
+    return $counterType === "purchase_order"
+        ? $prefix . "-PO-" . $sequence
+        : $prefix . "-" . $sequence;
+}
+
+function peekNextDocumentNumber(PDO $pdo, int $userId, string $type): string
+{
+    $documentType = $type === "purchase_order" ? "purchase_order" : "invoice";
+
+    if (!tableExists($pdo, "user_document_counters")) {
+        return peekLegacyDocumentNumber($pdo, $userId, $documentType);
     }
 
-    return $prefix . "-" . $sequence;
+    ensureUserCounterRow($pdo, $userId, $documentType);
+
+    $stmt = $pdo->prepare(
+        "SELECT next_number
+         FROM user_document_counters
+         WHERE user_id = :user_id AND document_type = :document_type"
+    );
+    $stmt->execute([
+        ":user_id" => $userId,
+        ":document_type" => $documentType,
+    ]);
+
+    $initials = getUserInitials($pdo, $userId);
+    $prefix = $documentType === "purchase_order" ? "PO" : "INV";
+    $next = max(1, (int)($stmt->fetchColumn() ?: 1));
+
+    return sprintf("%s-%s-%06d", $initials, $prefix, $next);
+}
+
+function generateDocumentNumber(PDO $pdo, int $userId, string $type): string
+{
+    $documentType = $type === "purchase_order" ? "purchase_order" : "invoice";
+
+    if (!tableExists($pdo, "user_document_counters")) {
+        return generateLegacyDocumentNumber($pdo, $userId, $documentType);
+    }
+
+    $pdo->beginTransaction();
+
+    try {
+        ensureUserCounterRow($pdo, $userId, $documentType);
+
+        $stmt = $pdo->prepare(
+            "SELECT next_number
+             FROM user_document_counters
+             WHERE user_id = :user_id AND document_type = :document_type
+             FOR UPDATE"
+        );
+        $stmt->execute([
+            ":user_id" => $userId,
+            ":document_type" => $documentType,
+        ]);
+
+        $next = max(1, (int)($stmt->fetchColumn() ?: 1));
+
+        $update = $pdo->prepare(
+            "UPDATE user_document_counters
+             SET next_number = next_number + 1
+             WHERE user_id = :user_id AND document_type = :document_type"
+        );
+        $update->execute([
+            ":user_id" => $userId,
+            ":document_type" => $documentType,
+        ]);
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    $initials = getUserInitials($pdo, $userId);
+    $prefix = $documentType === "purchase_order" ? "PO" : "INV";
+
+    return sprintf("%s-%s-%06d", $initials, $prefix, $next);
+}
+
+function documentOpenPath(string $type, string $token): string
+{
+    return "/modules/documents/open.php?type=" . rawurlencode($type) . "&token=" . rawurlencode($token);
+}
+
+function documentOpenUrl(string $type, string $token): string
+{
+    return absoluteBaseUrl() . documentOpenPath($type, $token);
+}
+
+function qrImageUrl(string $data): string
+{
+    return "https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=" . rawurlencode($data);
+}
+
+function qrImageUrlForDocument(string $type, string $token): string
+{
+    return qrImageUrl(documentOpenUrl($type, $token));
+}
+
+function auditLog(
+    PDO $pdo,
+    string $documentType,
+    int $documentId,
+    string $documentNumber,
+    ?string $docToken,
+    string $action,
+    ?array $details = null
+): void {
+    if (!tableExists($pdo, "document_audit_logs")) {
+        return;
+    }
+
+    $user = currentUser();
+    $stmt = $pdo->prepare(
+        "INSERT INTO document_audit_logs (
+            document_type,
+            document_id,
+            document_number,
+            doc_token,
+            action,
+            actor_user_id,
+            actor_role,
+            actor_name,
+            ip_address,
+            user_agent,
+            details
+        ) VALUES (
+            :document_type,
+            :document_id,
+            :document_number,
+            :doc_token,
+            :action,
+            :actor_user_id,
+            :actor_role,
+            :actor_name,
+            :ip_address,
+            :user_agent,
+            :details
+        )"
+    );
+    $stmt->execute([
+        ":document_type" => $documentType,
+        ":document_id" => $documentId,
+        ":document_number" => $documentNumber,
+        ":doc_token" => $docToken,
+        ":action" => $action,
+        ":actor_user_id" => $user ? (int)($user["id"] ?? 0) : null,
+        ":actor_role" => $user["role"] ?? null,
+        ":actor_name" => $user["full_name"] ?? null,
+        ":ip_address" => $_SERVER["REMOTE_ADDR"] ?? "",
+        ":user_agent" => substr((string)($_SERVER["HTTP_USER_AGENT"] ?? ""), 0, 2000),
+        ":details" => $details ? json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+    ]);
 }
 
 function ensurePdfDirectories(): void
@@ -252,32 +569,12 @@ function ensurePdfDirectories(): void
         PDF_DIR . "/invoices",
         PDF_DIR . "/purchase_orders",
     ];
+
     foreach ($dirs as $dir) {
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
     }
-}
-
-function renderPdf(string $html, string $filename, string $typeFolder): string
-{
-    ensureUploadsDirectories();
-
-    $autoloadPath = __DIR__ . "/../vendor/autoload.php";
-    if (!file_exists($autoloadPath)) {
-        throw new RuntimeException("Composer autoload not found. Install dompdf via composer.");
-    }
-    require_once $autoloadPath;
-
-    $dompdf = new Dompdf\Dompdf();
-    $dompdf->loadHtml($html);
-    $dompdf->setPaper("A4", "portrait");
-    $dompdf->render();
-
-    $fullPath = UPLOADS_DIR . "/" . $typeFolder . "/" . $filename;
-    file_put_contents($fullPath, $dompdf->output());
-
-    return UPLOADS_URL_BASE . "/" . $typeFolder . "/" . $filename;
 }
 
 function ensureUploadsDirectories(): void
@@ -295,6 +592,28 @@ function ensureUploadsDirectories(): void
     }
 }
 
+function renderPdf(string $html, string $filename, string $typeFolder): string
+{
+    ensureUploadsDirectories();
+
+    $autoloadPath = __DIR__ . "/../vendor/autoload.php";
+    if (!file_exists($autoloadPath)) {
+        throw new RuntimeException("Composer autoload not found. Install dompdf via composer.");
+    }
+
+    require_once $autoloadPath;
+
+    $dompdf = new Dompdf\Dompdf();
+    $dompdf->loadHtml($html);
+    $dompdf->setPaper("A4", "portrait");
+    $dompdf->render();
+
+    $fullPath = UPLOADS_DIR . "/" . $typeFolder . "/" . $filename;
+    file_put_contents($fullPath, $dompdf->output());
+
+    return UPLOADS_URL_BASE . "/" . $typeFolder . "/" . $filename;
+}
+
 function renderInvoicePdf(string $html, string $filename): string
 {
     ensureUploadsDirectories();
@@ -303,6 +622,7 @@ function renderInvoicePdf(string $html, string $filename): string
     if (!file_exists($autoloadPath)) {
         throw new RuntimeException("Composer autoload not found. Install dompdf via composer.");
     }
+
     require_once $autoloadPath;
 
     $dompdf = new Dompdf\Dompdf([
@@ -326,6 +646,7 @@ function renderPurchaseOrderPdf(string $html, string $filename): string
     if (!file_exists($autoloadPath)) {
         throw new RuntimeException("Composer autoload not found. Install dompdf via composer.");
     }
+
     require_once $autoloadPath;
 
     $dompdf = new Dompdf\Dompdf([
@@ -341,12 +662,19 @@ function renderPurchaseOrderPdf(string $html, string $filename): string
     return UPLOADS_URL_BASE . "/purchase_orders/" . $filename;
 }
 
-function sendPdfEmail(string $toEmail, string $toName, string $subject, string $bodyHtml, string $attachmentAbsolutePath, string $attachmentName): void
-{
+function sendPdfEmail(
+    string $toEmail,
+    string $toName,
+    string $subject,
+    string $bodyHtml,
+    string $attachmentAbsolutePath,
+    string $attachmentName
+): void {
     $toEmail = normalizeEmail($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
         throw new RuntimeException("Invalid recipient email.");
     }
+
     if (!file_exists($attachmentAbsolutePath)) {
         throw new RuntimeException("Attachment not found.");
     }
@@ -355,6 +683,7 @@ function sendPdfEmail(string $toEmail, string $toName, string $subject, string $
     if (!file_exists($autoloadPath)) {
         throw new RuntimeException("Composer autoload not found. Run composer install.");
     }
+
     require_once $autoloadPath;
 
     $mail = new PHPMailer\PHPMailer\PHPMailer(true);
@@ -364,11 +693,9 @@ function sendPdfEmail(string $toEmail, string $toName, string $subject, string $
     $mail->SMTPAuth = true;
     $mail->Username = MAIL_USERNAME;
     $mail->Password = MAIL_PASSWORD;
-    if (MAIL_ENCRYPTION === "ssl") {
-        $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
-    } else {
-        $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-    }
+    $mail->SMTPSecure = MAIL_ENCRYPTION === "ssl"
+        ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
+        : PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
 
     $mail->setFrom(MAIL_FROM_EMAIL, MAIL_FROM_NAME);
     $mail->addAddress($toEmail, $toName);
@@ -377,6 +704,5 @@ function sendPdfEmail(string $toEmail, string $toName, string $subject, string $
     $mail->Body = $bodyHtml;
     $mail->AltBody = strip_tags($bodyHtml);
     $mail->addAttachment($attachmentAbsolutePath, $attachmentName);
-
     $mail->send();
 }

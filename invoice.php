@@ -78,10 +78,10 @@ foreach ($products as $p) {
                                                 <label class="form-label">Payment Term</label>
                                                 <input type="text" name="payment_term" class="form-control" placeholder="e.g. 100% TT ADV">
                                             </div>
-                                            <div class="col-md-3">
+                                            <!-- <div class="col-md-3">
                                                 <label class="form-label">Delivery Term</label>
                                                 <input type="text" name="delivery_term" class="form-control" placeholder="e.g. GIF">
-                                            </div>
+                                            </div> -->
                                         </div>
                                     </div>
                                 </section>
@@ -95,12 +95,7 @@ foreach ($products as $p) {
                                     <div class="card-body">
                                         <div class="mb-3">
                                             <label class="form-label">Customer</label>
-                                            <select name="customer_id" class="form-select" required>
-                                                <option value="">Select customer</option>
-                                                <?php foreach ($customers as $customer): ?>
-                                                    <option value="<?= (int)$customer["id"] ?>"><?= e($customer["name"]) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
+                                            <input type="text" name="customer_id" class="form-control" placeholder="Enter Customer ID">
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label">Attn</label>
@@ -231,6 +226,17 @@ foreach ($products as $p) {
                             <div class="col-lg-12">
                                 <section class="card card-modern">
                                     <div class="card-header">
+                                        <h4 class="card-title">Remarks & Terms</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <textarea name="remarks_terms" class="form-control" rows="6" placeholder="Enter remarks and terms..."></textarea>
+                                    </div>
+                                </section>
+                            </div>
+
+                            <div class="col-lg-12">
+                                <section class="card card-modern">
+                                    <div class="card-header">
                                         <h4 class="card-title">Contact Information</h4>
                                     </div>
                                     <div class="card-body">
@@ -267,6 +273,7 @@ foreach ($products as $p) {
                 </div>
             </section>
         </div>
+        
     </div>
 
     <?php include "include/sidebar-right.php" ?>
