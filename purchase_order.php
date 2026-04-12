@@ -65,7 +65,13 @@ foreach ($products as $p) {
                                         <div class="row g-3">
                                             <div class="col-md-3">
                                                 <label class="form-label">Order No (PO Number)</label>
-                                                <input type="text" name="po_number" class="form-control" placeholder="e.g. KPO10326S1">
+                                                <input
+                                                    type="text"
+                                                    name="po_number"
+                                                    class="form-control"
+                                                    value="<?= e(nextDocumentNumberForUser($pdo, currentUser(), 'purchase_order')) ?>"
+                                                    readonly
+                                                >
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label">Order Date</label>

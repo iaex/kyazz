@@ -64,7 +64,13 @@ foreach ($products as $p) {
                                         <div class="row g-3">
                                             <div class="col-md-3">
                                                 <label class="form-label">Invoice No</label>
-                                                <input type="text" name="invoice_number" class="form-control" placeholder="e.g. IA000001">
+                                                <input
+                                                        type="text"
+                                                        name="invoice_number"
+                                                        class="form-control"
+                                                        value="<?= e(nextDocumentNumberForUser($pdo, currentUser(), 'invoice')) ?>"
+                                                        readonly
+                                                    >
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label">Date</label>

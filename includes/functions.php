@@ -706,3 +706,38 @@ function sendPdfEmail(
     $mail->addAttachment($attachmentAbsolutePath, $attachmentName);
     $mail->send();
 }
+
+function nextDocumentNumberForUser(PDO $pdo, array $user, string $type): string
+{
+    $initials = strtoupper(trim((string)($user["initials"] ?? "")));
+    if ($initials === "") {
+        $initials = initialsFromName((string)($user["full_name"] ?? ""));
+    }
+
+    $isPo = ($type === "purchase_order");
+    $table = $isPo ? "purchase_orders" : "invoices";
+    $column = $isPo ? "po_number" : "invoice_number";
+    $code = $isPo ? "PO" : "INV";
+
+    $prefix = $initials . "-" . $code . "-";
+
+    $stmt = $pdo->prepare(
+        "SELECT {$column} AS doc_no
+         FROM {$table}
+         WHERE {$column} LIKE :prefix
+         ORDER BY id DESC
+         LIMIT 1"
+    );
+    $stmt->execute([
+        ":prefix" => $prefix . "%"
+    ]);
+
+    $last = (string)($stmt->fetchColumn() ?: "");
+    $next = 1;
+
+    if ($last !== "" && preg_match('/^' . preg_quote($prefix, '/') . '(\d{6})$/', $last, $m)) {
+        $next = ((int)$m[1]) + 1;
+    }
+
+    return sprintf("%s%06d", $prefix, $next);
+}
