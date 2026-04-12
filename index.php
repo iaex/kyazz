@@ -32,7 +32,7 @@
 								<div class="card-body">
 									<div class="row">
 										<div class="col-xl-8">
-											
+											<h1>All RFQ</h1>
 										</div>
 										
 									</div>
@@ -46,7 +46,7 @@
 							<div class="row">
 								
 								<div class="col-xl-6">
-									
+									<h2>Search All PDF</h2>
 								</div>
 							</div>
 						</div>
@@ -58,7 +58,7 @@
 						</div>
 						<div class="col-lg-6">
 							
-							</section>
+							
 						</div>
 					</div>
 
