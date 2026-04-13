@@ -17,6 +17,11 @@ foreach ($products as $p) {
 }
 ?>
 <?php include "include/head.php" ?>
+<?php 
+$nextInvoiceNumber = function_exists('kyazzDocNumber')
+    ? kyazzDocNumber($pdo, currentUser(), 'invoice')
+    : '';
+?>
 <?php include "include/header.php" ?>
 <?php include "include/sidebar.php" ?>
 <section role="main" class="content-body">
@@ -65,12 +70,12 @@ foreach ($products as $p) {
                                             <div class="col-md-3">
                                                 <label class="form-label">Invoice No</label>
                                                 <input
-                                                        type="text"
-                                                        name="invoice_number"
-                                                        class="form-control"
-                                                        value="<?= e(nextDocumentNumberForUser($pdo, currentUser(), 'invoice')) ?>"
-                                                        readonly
-                                                    >
+                                                    type="text"
+                                                    name="invoice_number"
+                                                    class="form-control"
+                                                    value="<?= e($nextInvoiceNumber) ?>"
+                                                    readonly
+                                                >
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label">Date</label>

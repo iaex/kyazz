@@ -728,9 +728,7 @@ function nextDocumentNumberForUser(PDO $pdo, array $user, string $type): string
          ORDER BY id DESC
          LIMIT 1"
     );
-    $stmt->execute([
-        ":prefix" => $prefix . "%"
-    ]);
+    $stmt->execute([":prefix" => $prefix . "%"]);
 
     $last = (string)($stmt->fetchColumn() ?: "");
     $next = 1;
@@ -740,4 +738,180 @@ function nextDocumentNumberForUser(PDO $pdo, array $user, string $type): string
     }
 
     return sprintf("%s%06d", $prefix, $next);
+}
+
+function code39DataUri(string $text, int $barHeight = 60): string
+{
+    $map = [
+        '0' => 'nnnwwnwnn', '1' => 'wnnwnnnnw', '2' => 'nnwwnnnnw', '3' => 'wnwwnnnnn',
+        '4' => 'nnnwwnnnw', '5' => 'wnnwwnnnn', '6' => 'nnwwwnnnn', '7' => 'nnnwnnwnw',
+        '8' => 'wnnwnnwnn', '9' => 'nnwwnwnnn',
+        'A' => 'wnnnnwnnw', 'B' => 'nnwnnwnnw', 'C' => 'wnwnnwnnn', 'D' => 'nnnnwwnnw',
+        'E' => 'wnnnwwnnn', 'F' => 'nnwnwwnnn', 'G' => 'nnnnnwwnw', 'H' => 'wnnnnwwnn',
+        'I' => 'nnwnnwwnn', 'J' => 'nnnnwwwnn',
+        'K' => 'wnnnnnnww', 'L' => 'nnwnnnnww', 'M' => 'wnwnnnnwn', 'N' => 'nnnnwnnww',
+        'O' => 'wnnnwnnwn', 'P' => 'nnwnwnnwn', 'Q' => 'nnnnnnwww', 'R' => 'wnnnnnwwn',
+        'S' => 'nnwnnnwwn', 'T' => 'nnnnwnwwn',
+        'U' => 'wwnnnnnnw', 'V' => 'nwwnnnnnw', 'W' => 'wwwnnnnnn', 'X' => 'nwnnwnnnw',
+        'Y' => 'wwnnwnnnn', 'Z' => 'nwwnwnnnn',
+        '-' => 'nwnnnnwnw', '.' => 'wwnnnnwnn', ' ' => 'nwwnnnwnn', '$' => 'nwnwnwnnn',
+        '/' => 'nwnwnnnwn', '+' => 'nwnnnwnwn', '%' => 'nnnwnwnwn', '*' => 'nwnnwnwnn'
+    ];
+
+    $text = strtoupper(trim($text));
+    $text = preg_replace('/[^0-9A-Z\-\.\ \$\/\+\%]/', '', $text);
+    $encoded = '*' . $text . '*';
+
+    $narrow = 2;
+    $wide = 5;
+    $gap = 2;
+    $quiet = 10;
+    $x = $quiet;
+    $svgParts = [];
+    $width = $quiet * 2;
+
+    for ($i = 0, $len = strlen($encoded); $i < $len; $i++) {
+        $ch = $encoded[$i];
+        $pattern = $map[$ch] ?? $map['*'];
+
+        for ($j = 0; $j < 9; $j++) {
+            $w = ($pattern[$j] === 'w') ? $wide : $narrow;
+            $isBar = ($j % 2 === 0);
+
+            if ($isBar) {
+                $svgParts[] = '<rect x="' . $x . '" y="0" width="' . $w . '" height="' . $barHeight . '" fill="#1f1f2e"/>';
+            }
+
+            $x += $w;
+            $width += $w;
+        }
+
+        if ($i < $len - 1) {
+            $x += $gap;
+            $width += $gap;
+        }
+    }
+
+    $textY = $barHeight + 18;
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' . $width . '" height="' . ($barHeight + 28) . '" viewBox="0 0 ' . $width . ' ' . ($barHeight + 28) . '">'
+        . '<rect width="100%" height="100%" fill="#ffffff"/>'
+        . implode('', $svgParts)
+        . '<text x="' . ($width / 2) . '" y="' . $textY . '" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#666">'
+        . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+        . '</text></svg>';
+
+    return 'data:image/svg+xml;base64,' . base64_encode($svg);
+}
+
+if (!function_exists('kyazzDocNumber')) {
+    function kyazzDocNumber(PDO $pdo, array $user, string $type): string
+    {
+        // Example:
+        // AU + KZ + INV + 0001 => aukzinv0001
+        // AU + KZ + PO  + 0001 => aukzpo0001
+
+        $initials = strtoupper(trim((string)($user["initials"] ?? "")));
+
+        if ($initials === "") {
+            $initials = initialsFromName((string)($user["full_name"] ?? ""));
+        }
+
+        $lettersOnly = preg_replace('/[^A-Z]/', '', $initials);
+        $initial2 = strtolower(substr((string)$lettersOnly, 0, 2));
+
+        if ($initial2 === "") {
+            $initial2 = "xx";
+        }
+
+        $docCode = ($type === "purchase_order") ? "po" : "inv";
+        $prefix = $initial2 . "kz" . $docCode;
+
+        $table = ($type === "purchase_order") ? "purchase_orders" : "invoices";
+        $column = ($type === "purchase_order") ? "po_number" : "invoice_number";
+
+        $stmt = $pdo->prepare(
+            "SELECT {$column}
+             FROM {$table}
+             WHERE {$column} LIKE :prefix
+             ORDER BY id DESC
+             LIMIT 1"
+        );
+        $stmt->execute([
+            ":prefix" => $prefix . "%"
+        ]);
+
+        $last = (string)($stmt->fetchColumn() ?: "");
+        $next = 1;
+
+        if ($last !== "" && preg_match('/^' . preg_quote($prefix, '/') . '(\d{4})$/', $last, $m)) {
+            $next = ((int)$m[1]) + 1;
+        }
+
+        return $prefix . str_pad((string)$next, 4, "0", STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('code39DataUri')) {
+    function code39DataUri(string $text, int $barHeight = 60): string
+    {
+        $map = [
+            '0' => 'nnnwwnwnn', '1' => 'wnnwnnnnw', '2' => 'nnwwnnnnw', '3' => 'wnwwnnnnn',
+            '4' => 'nnnwwnnnw', '5' => 'wnnwwnnnn', '6' => 'nnwwwnnnn', '7' => 'nnnwnnwnw',
+            '8' => 'wnnwnnwnn', '9' => 'nnwwnwnnn',
+            'A' => 'wnnnnwnnw', 'B' => 'nnwnnwnnw', 'C' => 'wnwnnwnnn', 'D' => 'nnnnwwnnw',
+            'E' => 'wnnnwwnnn', 'F' => 'nnwnwwnnn', 'G' => 'nnnnnwwnw', 'H' => 'wnnnnwwnn',
+            'I' => 'nnwnnwwnn', 'J' => 'nnnnwwwnn',
+            'K' => 'wnnnnnnww', 'L' => 'nnwnnnnww', 'M' => 'wnwnnnnwn', 'N' => 'nnnnwnnww',
+            'O' => 'wnnnwnnwn', 'P' => 'nnwnwnnwn', 'Q' => 'nnnnnnwww', 'R' => 'wnnnnnwwn',
+            'S' => 'nnwnnnwwn', 'T' => 'nnnnwnwwn',
+            'U' => 'wwnnnnnnw', 'V' => 'nwwnnnnnw', 'W' => 'wwwnnnnnn', 'X' => 'nwnnwnnnw',
+            'Y' => 'wwnnwnnnn', 'Z' => 'nwwnwnnnn',
+            '-' => 'nwnnnnwnw', '.' => 'wwnnnnwnn', ' ' => 'nwwnnnwnn', '$' => 'nwnwnwnnn',
+            '/' => 'nwnwnnnwn', '+' => 'nwnnnwnwn', '%' => 'nnnwnwnwn', '*' => 'nwnnwnwnn'
+        ];
+
+        $text = strtoupper(trim($text));
+        $text = preg_replace('/[^0-9A-Z\-\.\ \$\/\+\%]/', '', $text);
+        $encoded = '*' . $text . '*';
+
+        $narrow = 2;
+        $wide = 5;
+        $gap = 2;
+        $quiet = 10;
+        $x = $quiet;
+        $svgParts = [];
+        $width = $quiet * 2;
+
+        for ($i = 0, $len = strlen($encoded); $i < $len; $i++) {
+            $ch = $encoded[$i];
+            $pattern = $map[$ch] ?? $map['*'];
+
+            for ($j = 0; $j < 9; $j++) {
+                $w = ($pattern[$j] === 'w') ? $wide : $narrow;
+                $isBar = ($j % 2 === 0);
+
+                if ($isBar) {
+                    $svgParts[] = '<rect x="' . $x . '" y="0" width="' . $w . '" height="' . $barHeight . '" fill="#1f1f2e"/>';
+                }
+
+                $x += $w;
+                $width += $w;
+            }
+
+            if ($i < $len - 1) {
+                $x += $gap;
+                $width += $gap;
+            }
+        }
+
+        $textY = $barHeight + 18;
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' . $width . '" height="' . ($barHeight + 28) . '" viewBox="0 0 ' . $width . ' ' . ($barHeight + 28) . '">'
+            . '<rect width="100%" height="100%" fill="#ffffff"/>'
+            . implode('', $svgParts)
+            . '<text x="' . ($width / 2) . '" y="' . $textY . '" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#666">'
+            . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+            . '</text></svg>';
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
 }

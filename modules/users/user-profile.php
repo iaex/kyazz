@@ -1,56 +1,84 @@
-<!doctype html><html class="fixed">
-	<head>
+<!doctype html>
+<html class="fixed">
+	<head>
+
 		<!-- Basic -->
-		<meta charset="UTF-8">
-		<title>User Profile | Porto Admin - Responsive HTML5 Template</title>
+		<meta charset="UTF-8">
+
+		<title>User Profile | Porto Admin - Responsive HTML5 Template</title>
+
 		<meta name="keywords" content="HTML5 Admin Template" />
 		<meta name="description" content="Porto Admin - Responsive HTML5 Template">
-		<meta name="author" content="okler.net">
+		<meta name="author" content="okler.net">
+
 		<!-- Mobile Metas -->
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-		<!-- Web Fonts  -->		<link href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700,800|Shadows+Into+Light" rel="stylesheet" type="text/css">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+		<!-- Web Fonts  -->
+		<link href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700,800|Shadows+Into+Light" rel="stylesheet" type="text/css">
+
 		<!-- Vendor CSS -->
-		<link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.css" />		<link rel="stylesheet" href="vendor/animate/animate.compat.css">		<link rel="stylesheet" href="vendor/font-awesome/css/all.min.css" />		<link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css" />		<link rel="stylesheet" href="vendor/magnific-popup/magnific-popup.css" />		<link rel="stylesheet" href="vendor/bootstrap-datepicker/css/bootstrap-datepicker3.css" />
+		<link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.css" />
+		<link rel="stylesheet" href="vendor/animate/animate.compat.css">
+		<link rel="stylesheet" href="vendor/font-awesome/css/all.min.css" />
+		<link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css" />
+		<link rel="stylesheet" href="vendor/magnific-popup/magnific-popup.css" />
+		<link rel="stylesheet" href="vendor/bootstrap-datepicker/css/bootstrap-datepicker3.css" />
+
 		<!-- Theme CSS -->
-		<link rel="stylesheet" href="css/theme.css" />
+		<link rel="stylesheet" href="css/theme.css" />
+
 		<!-- Skin CSS -->
-		<link rel="stylesheet" href="css/skins/default.css" />
+		<link rel="stylesheet" href="css/skins/default.css" />
+
 		<!-- Theme Custom CSS -->
-		<link rel="stylesheet" href="css/custom.css">
+		<link rel="stylesheet" href="css/custom.css">
+
 		<!-- Head Libs -->
-		<script src="vendor/modernizr/modernizr.js"></script>
+		<script src="vendor/modernizr/modernizr.js"></script>
+
 	</head>
 	<body>
-		<section class="body">
+		<section class="body">
+
 			<!-- start: header -->
 			<header class="header">
 				<div class="logo-container">
-					<a href="../4.2.0" class="logo">						<img src="img/logo.png" width="75" height="35" alt="Porto Admin" />
-					</a>
+					<a href="../4.2.0" class="logo">
+						<img src="img/logo.png" width="75" height="35" alt="Porto Admin" />
+					</a>
+
 					<div class="d-md-none toggle-sidebar-left" data-toggle-class="sidebar-left-opened" data-target="html" data-fire-event="sidebar-left-opened">
 						<i class="fas fa-bars" aria-label="Toggle sidebar"></i>
-					</div>
-				</div>
+					</div>
+
+				</div>
+
 				<!-- start: search & user box -->
-				<div class="header-right">
+				<div class="header-right">
+
 					<form action="pages-search-results.html" class="search nav-form">
 						<div class="input-group">
 							<input type="text" class="form-control" name="q" id="q" placeholder="Search...">
 							<button class="btn btn-default" type="submit"><i class="bx bx-search"></i></button>
 						</div>
-					</form>
-					<span class="separator"></span>
+					</form>
+
+					<span class="separator"></span>
+
 					<ul class="notifications">
 						<li>
 							<a href="#" class="dropdown-toggle notification-icon" data-bs-toggle="dropdown">
 								<i class="bx bx-list-ol"></i>
 								<span class="badge">3</span>
-							</a>
+							</a>
+
 							<div class="dropdown-menu notification-menu large">
 								<div class="notification-title">
 									<span class="float-end badge badge-default">3</span>
 									Tasks
-								</div>
+								</div>
+
 								<div class="content">
 									<ul>
 										<li>
@@ -61,7 +89,8 @@
 											<div class="progress progress-xs light">
 												<div class="progress-bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="width: 60%;"></div>
 											</div>
-										</li>
+										</li>
+
 										<li>
 											<p class="clearfix mb-1">
 												<span class="message float-start">Importing Contacts</span>
@@ -70,7 +99,8 @@
 											<div class="progress progress-xs light">
 												<div class="progress-bar" role="progressbar" aria-valuenow="98" aria-valuemin="0" aria-valuemax="100" style="width: 98%;"></div>
 											</div>
-										</li>
+										</li>
+
 										<li>
 											<p class="clearfix mb-1">
 												<span class="message float-start">Uploading something big</span>
@@ -88,12 +118,14 @@
 							<a href="#" class="dropdown-toggle notification-icon" data-bs-toggle="dropdown">
 								<i class="bx bx-envelope"></i>
 								<span class="badge">4</span>
-							</a>
+							</a>
+
 							<div class="dropdown-menu notification-menu">
 								<div class="notification-title">
 									<span class="float-end badge badge-default">230</span>
 									Messages
-								</div>
+								</div>
+
 								<div class="content">
 									<ul>
 										<li>
@@ -132,8 +164,10 @@
 												<span class="message">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec sit amet lacinia orci. Proin vestibulum eget risus non luctus. Nunc cursus lacinia lacinia. Nulla molestie malesuada est ac tincidunt. Quisque eget convallis diam.</span>
 											</a>
 										</li>
-									</ul>
-									<hr />
+									</ul>
+
+									<hr />
+
 									<div class="text-end">
 										<a href="#" class="view-more">View All</a>
 									</div>
@@ -144,12 +178,14 @@
 							<a href="#" class="dropdown-toggle notification-icon" data-bs-toggle="dropdown">
 								<i class="bx bx-bell"></i>
 								<span class="badge">3</span>
-							</a>
+							</a>
+
 							<div class="dropdown-menu notification-menu">
 								<div class="notification-title">
 									<span class="float-end badge badge-default">3</span>
 									Alerts
-								</div>
+								</div>
+
 								<div class="content">
 									<ul>
 										<li>
@@ -179,16 +215,20 @@
 												<span class="message">10/10/2023</span>
 											</a>
 										</li>
-									</ul>
-									<hr />
+									</ul>
+
+									<hr />
+
 									<div class="text-end">
 										<a href="#" class="view-more">View All</a>
 									</div>
 								</div>
 							</div>
 						</li>
-					</ul>
-					<span class="separator"></span>
+					</ul>
+
+					<span class="separator"></span>
+
 					<div id="userbox" class="userbox">
 						<a href="#" data-bs-toggle="dropdown">
 							<figure class="profile-picture">
@@ -197,9 +237,11 @@
 							<div class="profile-info" data-lock-name="John Doe" data-lock-email="johndoe@okler.com">
 								<span class="name">John Doe Junior</span>
 								<span class="role">Administrator</span>
-							</div>
+							</div>
+
 							<i class="fa custom-caret"></i>
-						</a>
+						</a>
+
 						<div class="dropdown-menu">
 							<ul class="list-unstyled mb-2">
 								<li class="divider"></li>
@@ -218,10 +260,12 @@
 				</div>
 				<!-- end: search & user box -->
 			</header>
-			<!-- end: header -->
+			<!-- end: header -->
+
 			<div class="inner-wrapper">
 				<!-- start: sidebar -->
-				<aside id="sidebar-left" class="sidebar-left">
+				<aside id="sidebar-left" class="sidebar-left">
+
 				    <div class="sidebar-header">
 				        <div class="sidebar-title">
 				            Navigation
@@ -229,10 +273,12 @@
 				        <div class="sidebar-toggle d-none d-md-block" data-toggle-class="sidebar-left-collapsed" data-target="html" data-fire-event="sidebar-left-toggle">
 				            <i class="fas fa-bars" aria-label="Toggle sidebar"></i>
 				        </div>
-				    </div>
+				    </div>
+
 				    <div class="nano">
 				        <div class="nano-content">
-				            <nav id="menu" class="nav-main" role="navigation">
+				            <nav id="menu" class="nav-main" role="navigation">
+
 				                <ul class="nav nav-main">
 				                    <li>
 				                        <a class="nav-link" href="layouts-default.html">
@@ -900,10 +946,13 @@
 				                            <i class="bx bx-book-alt" aria-hidden="true"></i>
 				                            <span>Changelog</span>
 				                        </a>                        
-				                    </li>
+				                    </li>
+
 				                </ul>
-				            </nav>
-				            <hr class="separator" />
+				            </nav>
+
+				            <hr class="separator" />
+
 				            <div class="sidebar-widget widget-tasks">
 				                <div class="widget-header">
 				                    <h6>Projects</h6>
@@ -916,8 +965,10 @@
 				                        <li><a href="#">Porto Admin</a></li>
 				                    </ul>
 				                </div>
-				            </div>
-				            <hr class="separator" />
+				            </div>
+
+				            <hr class="separator" />
+
 				            <div class="sidebar-widget widget-stats">
 				                <div class="widget-header">
 				                    <h6>Company Stats</h6>
@@ -955,39 +1006,52 @@
 				                    </ul>
 				                </div>
 				            </div>
-				        </div>
+				        </div>
+
 				        <script>
 				            // Maintain Scroll Position
 				            if (typeof localStorage !== 'undefined') {
 				                if (localStorage.getItem('sidebar-left-position') !== null) {
 				                    var initialPosition = localStorage.getItem('sidebar-left-position'),
-				                        sidebarLeft = document.querySelector('#sidebar-left .nano-content');
+				                        sidebarLeft = document.querySelector('#sidebar-left .nano-content');
+
 				                    sidebarLeft.scrollTop = initialPosition;
 				                }
 				            }
-				        </script>
-				    </div>
+				        </script>
+
+				    </div>
+
 				</aside>
-				<!-- end: sidebar -->
+				<!-- end: sidebar -->
+
 				<section role="main" class="content-body">
 					<header class="page-header">
-						<h2>User Profile</h2>
+						<h2>User Profile</h2>
+
 						<div class="right-wrapper text-end">
 							<ol class="breadcrumbs">
 								<li>
 									<a href="index.html">
 										<i class="bx bx-home-alt"></i>
 									</a>
-								</li>
-								<li><span>Pages</span></li>
-								<li><span>User Profile</span></li>
-							</ol>
+								</li>
+
+								<li><span>Pages</span></li>
+
+								<li><span>User Profile</span></li>
+
+							</ol>
+
 							<a class="sidebar-right-toggle" data-open="sidebar-right"><i class="fas fa-chevron-left"></i></a>
 						</div>
-					</header>
-					<!-- start: page -->
+					</header>
+
+					<!-- start: page -->
+
 					<div class="row">
-						<div class="col-lg-4 col-xl-3 mb-4 mb-xl-0">
+						<div class="col-lg-4 col-xl-3 mb-4 mb-xl-0">
+
 							<section class="card">
 								<div class="card-body">
 									<div class="thumb-info mb-3">
@@ -996,7 +1060,8 @@
 											<span class="thumb-info-inner">John Doe</span>
 											<span class="thumb-info-type">CEO</span>
 										</div>
-									</div>
+									</div>
+
 									<div class="widget-toggle-expand mb-3">
 										<div class="widget-header">
 											<h5 class="mb-2 font-weight-semibold text-dark">Profile Completion</h5>
@@ -1017,27 +1082,34 @@
 												<li>Follow Someone</li>
 											</ul>
 										</div>
-									</div>
-									<hr class="dotted short">
+									</div>
+
+									<hr class="dotted short">
+
 									<h5 class="mb-2 mt-3">About</h5>
 									<p class="text-2">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam quis vulputate quam. Interdum et malesuada</p>
 									<div class="clearfix">
 										<a class="text-uppercase text-muted float-end" href="#">(View All)</a>
-									</div>
-									<hr class="dotted short">
+									</div>
+
+									<hr class="dotted short">
+
 									<div class="social-icons-list">
 										<a rel="tooltip" data-bs-placement="bottom" target="_blank" href="http://www.facebook.com" data-original-title="Facebook"><i class="fab fa-facebook-f"></i><span>Facebook</span></a>
 										<a rel="tooltip" data-bs-placement="bottom" href="http://www.twitter.com" data-original-title="Twitter"><i class="fab fa-twitter"></i><span>Twitter</span></a>
 										<a rel="tooltip" data-bs-placement="bottom" href="http://www.linkedin.com" data-original-title="Linkedin"><i class="fab fa-linkedin-in"></i><span>Linkedin</span></a>
-									</div>
+									</div>
+
 								</div>
-							</section>
+							</section>
+
 							<section class="card">
 								<header class="card-header">
 									<div class="card-actions">
 										<a href="#" class="card-action card-action-toggle" data-card-toggle></a>
 										<a href="#" class="card-action card-action-dismiss" data-card-dismiss></a>
-									</div>
+									</div>
+
 									<h2 class="card-title">
 										<span class="badge badge-primary label-sm font-weight-normal va-middle me-3">298</span>
 										<span class="va-middle">Friends</span>
@@ -1087,13 +1159,15 @@
 										<button class="btn btn-default" type="submit"><i class="bx bx-search"></i></button>
 									</div>
 								</div>
-							</section>
+							</section>
+
 							<section class="card">
 								<header class="card-header">
 									<div class="card-actions">
 										<a href="#" class="card-action card-action-toggle" data-card-toggle></a>
 										<a href="#" class="card-action card-action-dismiss" data-card-dismiss></a>
-									</div>
+									</div>
+
 									<h2 class="card-title">Popular Posts</h2>
 								</header>
 								<div class="card-body">
@@ -1145,9 +1219,11 @@
 										</li>
 									</ul>
 								</div>
-							</section>
+							</section>
+
 						</div>
-						<div class="col-lg-8 col-xl-6">
+						<div class="col-lg-8 col-xl-6">
+
 							<div class="tabs">
 								<ul class="nav nav-tabs tabs-primary">
 									<li class="nav-item active">
@@ -1158,9 +1234,12 @@
 									</li>
 								</ul>
 								<div class="tab-content">
-									<div id="overview" class="tab-pane active">
-										<div class="p-3">
-											<h4 class="mb-3 font-weight-semibold text-dark">Update Status</h4>
+									<div id="overview" class="tab-pane active">
+
+										<div class="p-3">
+
+											<h4 class="mb-3 font-weight-semibold text-dark">Update Status</h4>
+
 											<section class="simple-compose-box mb-3">
 												<form method="get" action="/">
 													<textarea name="message-text" data-plugin-textarea-autosize placeholder="What's on your mind?" rows="1"></textarea>
@@ -1180,8 +1259,10 @@
 														</li>
 													</ul>
 												</div>
-											</section>
-											<h4 class="mb-3 pt-4 font-weight-semibold text-dark">Timeline</h4>
+											</section>
+
+											<h4 class="mb-3 pt-4 font-weight-semibold text-dark">Timeline</h4>
+
 											<div class="timeline timeline-simple mt-3 mb-3">
 												<div class="tm-body">
 													<div class="tm-title">
@@ -1223,9 +1304,11 @@
 													</ol>
 												</div>
 											</div>
-										</div>
+										</div>
+
 									</div>
-									<div id="edit" class="tab-pane">
+									<div id="edit" class="tab-pane">
+
 										<form class="p-3">
 											<h4 class="mb-3 font-weight-semibold text-dark">Personal Information</h4>
 											<div class="row row mb-4">
@@ -1256,8 +1339,10 @@
 													<label for="inputZip">Zip</label>
 													<input type="text" class="form-control" id="inputZip">
 												</div>
-											</div>
-											<hr class="dotted tall">
+											</div>
+
+											<hr class="dotted tall">
+
 											<h4 class="mb-3 font-weight-semibold text-dark">Change Password</h4>
 											<div class="row">
 												<div class="form-group col-md-6">
@@ -1268,18 +1353,22 @@
 													<label for="inputPassword5">Re New Password</label>
 													<input type="password" class="form-control" id="inputPassword5" placeholder="Password">
 												</div>
-											</div>
+											</div>
+
 											<div class="row">
 												<div class="col-md-12 text-end mt-3">
 													<button class="btn btn-primary modal-confirm">Save</button>
 												</div>
-											</div>
-										</form>
+											</div>
+
+										</form>
+
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="col-xl-3">
+						<div class="col-xl-3">
+
 							<h4 class="mb-3 mt-0 font-weight-semibold text-dark">Sale Stats</h4>
 							<ul class="simple-card-list mb-3">
 								<li class="primary">
@@ -1294,7 +1383,8 @@
 									<h3>16</h3>
 									<p class="text-light">Nullam quris ris.</p>
 								</li>
-							</ul>
+							</ul>
+
 							<h4 class="mb-3 mt-4 pt-2 font-weight-semibold text-dark">Projects</h4>
 							<ul class="simple-bullet-list mb-3">
 								<li class="red">
@@ -1313,7 +1403,8 @@
 									<span class="title">Tucson Template</span>
 									<span class="description truncate">Lorem ipsom dolor sit.</span>
 								</li>
-							</ul>
+							</ul>
+
 							<h4 class="mb-3 mt-4 pt-2 font-weight-semibold text-dark">Messages</h4>
 							<ul class="simple-user-list mb-3">
 								<li>
@@ -1345,28 +1436,34 @@
 									<span class="message">Lorem ipsum dolor sit.</span>
 								</li>
 							</ul>
-						</div>
+						</div>
+
 					</div>
 					<!-- end: page -->
 				</section>
-			</div>
+			</div>
+
 			<aside id="sidebar-right" class="sidebar-right">
 				<div class="nano">
 					<div class="nano-content">
 						<a href="#" class="mobile-close d-md-none">
 							Collapse <i class="fas fa-chevron-right"></i>
-						</a>
-						<div class="sidebar-right-wrapper">
+						</a>
+
+						<div class="sidebar-right-wrapper">
+
 							<div class="sidebar-widget widget-calendar">
 								<h6>Upcoming Tasks</h6>
-								<div data-plugin-datepicker data-plugin-skin="dark"></div>
+								<div data-plugin-datepicker data-plugin-skin="dark"></div>
+
 								<ul>
 									<li>
 										<time datetime="2023-04-19T00:00+00:00">04/19/2023</time>
 										<span>Company Meeting</span>
 									</li>
 								</ul>
-							</div>
+							</div>
+
 							<div class="sidebar-widget widget-friends">
 								<h6>Friends</h6>
 								<ul>
@@ -1407,21 +1504,36 @@
 										</div>
 									</li>
 								</ul>
-							</div>
+							</div>
+
 						</div>
 					</div>
 				</div>
 			</aside>
-		</section>
+		</section>
+
 		<!-- Vendor -->
-		<script src="vendor/jquery/jquery.js"></script>		<script src="vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>		<script src="vendor/popper/umd/popper.min.js"></script>		<script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>		<script src="vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>		<script src="vendor/common/common.js"></script>		<script src="vendor/nanoscroller/nanoscroller.js"></script>		<script src="vendor/magnific-popup/jquery.magnific-popup.js"></script>		<script src="vendor/jquery-placeholder/jquery.placeholder.js"></script>
+		<script src="vendor/jquery/jquery.js"></script>
+		<script src="vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
+		<script src="vendor/popper/umd/popper.min.js"></script>
+		<script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+		<script src="vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
+		<script src="vendor/common/common.js"></script>
+		<script src="vendor/nanoscroller/nanoscroller.js"></script>
+		<script src="vendor/magnific-popup/jquery.magnific-popup.js"></script>
+		<script src="vendor/jquery-placeholder/jquery.placeholder.js"></script>
+
 		<!-- Specific Page Vendor -->
-		<script src="vendor/autosize/autosize.js"></script>
+		<script src="vendor/autosize/autosize.js"></script>
+
 		<!-- Theme Base, Components and Settings -->
-		<script src="js/theme.js"></script>
+		<script src="js/theme.js"></script>
+
 		<!-- Theme Custom -->
-		<script src="js/custom.js"></script>
+		<script src="js/custom.js"></script>
+
 		<!-- Theme Initialization Files -->
-		<script src="js/theme.init.js"></script>
+		<script src="js/theme.init.js"></script>
+
 	</body>
 </html>

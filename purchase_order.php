@@ -5,6 +5,7 @@ requireAuth();
 
 $vendors = $pdo->query("SELECT id, name FROM vendors ORDER BY name ASC")->fetchAll();
 $products = [];
+
 try {
     $products = $pdo->query("SELECT id, sku, name, stock_qty FROM products ORDER BY name ASC")->fetchAll();
 } catch (Throwable $e) {
@@ -13,12 +14,23 @@ try {
 
 $productOptionsHtml = '<option value="">Select product (optional)</option>';
 foreach ($products as $p) {
-    $productOptionsHtml .= '<option value="' . (int)$p["id"] . '">' . e($p["sku"] . ' - ' . $p["name"] . ' (Stock: ' . $p["stock_qty"] . ')') . '</option>';
+    $productOptionsHtml .= '<option value="' . (int)$p["id"] . '">' .
+        e($p["sku"] . ' - ' . $p["name"] . ' (Stock: ' . $p["stock_qty"] . ')') .
+        '</option>';
 }
+
+$user = currentUser();
+$nextPoNumber = nextDocumentNumberForUser($pdo, $user, 'purchase_order');
 ?>
 <?php include "include/head.php" ?>
+<?php 
+$nextPoNumber = function_exists('kyazzDocNumber')
+    ? kyazzDocNumber($pdo, currentUser(), 'purchase_order')
+    : '';
+?>
 <?php include "include/header.php" ?>
 <?php include "include/sidebar.php" ?>
+
 <section role="main" class="content-body">
     <header class="page-header">
         <h2>Purchase Order</h2>
@@ -69,7 +81,7 @@ foreach ($products as $p) {
                                                     type="text"
                                                     name="po_number"
                                                     class="form-control"
-                                                    value="<?= e(nextDocumentNumberForUser($pdo, currentUser(), 'purchase_order')) ?>"
+                                                    value="<?= e($nextPoNumber) ?>"
                                                     readonly
                                                 >
                                             </div>
@@ -127,8 +139,17 @@ foreach ($products as $p) {
                                     </div>
                                     <div class="card-body">
                                         <div class="mb-3">
+                                            <label class="form-label">Vendor (optional)</label>
+                                            <select name="vendor_id" class="form-select">
+                                                <option value="">Select vendor</option>
+                                                <?php foreach ($vendors as $vendor): ?>
+                                                    <option value="<?= (int)$vendor["id"] ?>"><?= e($vendor["name"]) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
                                             <label class="form-label">Company</label>
-                                            <input type="text" name="supplier_company" class="form-control" placeholder="e.g. KST Components">
+                                            <input type="text" name="supplier_company" class="form-control" placeholder="e.g. KST Components" required>
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label">Address</label>
@@ -165,21 +186,21 @@ foreach ($products as $p) {
                                     </div>
                                     <div class="card-body">
                                         <div class="row g-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-4">
                                                 <label class="form-label">Company</label>
-                                                <input type="text" name="ship_to_company" class="form-control" placeholder="e.g. Senfeng International Logistics">
+                                                <input type="text" name="ship_to_company" class="form-control" placeholder="Ship to company">
                                             </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">Contact</label>
-                                                <input type="text" name="ship_to_contact" class="form-control" placeholder="e.g. Mr. Wang">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Contact Person</label>
+                                                <input type="text" name="ship_to_contact" class="form-control" placeholder="Contact name">
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Tel</label>
+                                                <input type="text" name="ship_to_tel" class="form-control" placeholder="Ship to telephone">
+                                            </div>
+                                            <div class="col-md-12">
                                                 <label class="form-label">Address</label>
                                                 <textarea name="ship_to_address" class="form-control" rows="2" placeholder="Ship to address"></textarea>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">Tel</label>
-                                                <input type="text" name="ship_to_tel" class="form-control" placeholder="e.g. +86 18946309888">
                                             </div>
                                         </div>
                                     </div>
@@ -228,7 +249,7 @@ foreach ($products as $p) {
 
                                         <div class="d-flex justify-content-end align-items-center mt-4">
                                             <div class="text-end">
-                                                <div class="text-muted small">Total Amount</div>
+                                                <div class="text-muted small">Grand Total</div>
                                                 <div class="fs-4 fw-bold" id="poTotal">$0.00</div>
                                             </div>
                                         </div>
@@ -242,19 +263,21 @@ foreach ($products as $p) {
                                         <h4 class="card-title">Remarks & Terms</h4>
                                     </div>
                                     <div class="card-body">
-                                        <textarea name="remarks_terms" class="form-control" rows="6" placeholder="Enter remarks and terms..."></textarea>
+                                        <textarea name="remarks_terms" class="form-control" rows="4" placeholder="Enter any remarks, terms or conditions..."></textarea>
                                     </div>
                                 </section>
                             </div>
+
                             <div class="col-lg-12">
                                 <div class="d-flex flex-wrap gap-3 justify-content-end mt-3">
                                     <button type="submit" class="btn btn-success btn-lg">Submit Purchase Order</button>
                                     <button type="button" class="btn btn-secondary btn-lg" onclick="submitPrintDraft('purchase_order')">Print Draft</button>
                                 </div>
-                                <p class="text-muted small mt-2">Submit the purchase order first, or use Print Draft to preview and print the PO in the correct layout.</p>
+                                <p class="text-muted small mt-2">Save the PO first, or use Print Draft to preview and print the purchase order in the correct layout.</p>
                             </div>
                         </div>
                     </form>
+
                     <form id="printDraftForm" method="POST" action="<?= BASE_URL ?>/print-document.php" target="_blank" style="display:none;">
                         <input type="hidden" name="_csrf" value="<?= e(csrfToken()) ?>">
                         <input type="hidden" name="document_type" value="purchase_order">
@@ -275,16 +298,20 @@ function formatCurrency(value) {
 function updateTableTotals(table) {
     const totalId = table.dataset.totalId;
     let total = 0;
+
     table.querySelectorAll('tbody tr').forEach(row => {
         const qty = parseFloat(row.querySelector('.item-qty')?.value || 0) || 0;
         const price = parseFloat(row.querySelector('.item-price')?.value || 0) || 0;
         const lineTotal = qty * price;
+
         const totalField = row.querySelector('.item-total');
         if (totalField) {
             totalField.value = formatCurrency(lineTotal);
         }
+
         total += lineTotal;
     });
+
     const totalNode = document.getElementById(totalId);
     if (totalNode) {
         totalNode.textContent = formatCurrency(total);
@@ -304,14 +331,16 @@ function updateItemNumbers(table) {
 function addRow(tableId) {
     const table = document.getElementById(tableId);
     if (!table) return;
+
     const tbody = table.querySelector('tbody');
     const rows = tbody.querySelectorAll('tr');
     const itemNo = rows.length + 1;
+
     const row = document.createElement('tr');
     row.innerHTML = `
         <td><input name="item_no[]" type="number" min="1" value="${itemNo}" class="form-control" readonly></td>
         <td><input name="part_no[]" class="form-control" placeholder="Part number"></td>
-        <td><input name="description[]" class="form-control" placeholder="Description" required></td>
+        <td><input name="description[]" class="form-control" placeholder="Description / Brand" required></td>
         <td><input name="qty[]" type="number" min="1" value="1" class="form-control item-qty" required></td>
         <td><input name="unit[]" class="form-control" value="PCS" placeholder="Unit"></td>
         <td><input name="dc[]" class="form-control" placeholder="DC"></td>
@@ -320,6 +349,7 @@ function addRow(tableId) {
         <td><input name="delivery_date[]" type="date" class="form-control"></td>
         <td><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">X</button></td>
     `;
+
     tbody.appendChild(row);
     updateTableTotals(table);
     updateItemNumbers(table);
@@ -328,8 +358,10 @@ function addRow(tableId) {
 function removeRow(button) {
     const row = button.closest('tr');
     if (!row) return;
+
     const table = row.closest('table');
     row.remove();
+
     if (table) {
         updateTableTotals(table);
         updateItemNumbers(table);
@@ -339,18 +371,16 @@ function removeRow(button) {
 function submitPrintDraft(documentType) {
     const formId = documentType === 'invoice' ? 'invoiceForm' : 'purchaseOrderForm';
     const form = document.getElementById(formId);
-    if (!form) {
-        return;
-    }
+
+    if (!form) return;
+
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
     }
 
     const printForm = document.getElementById('printDraftForm');
-    if (!printForm) {
-        return;
-    }
+    if (!printForm) return;
 
     const keepNames = new Set(['_csrf', 'document_type']);
     printForm.querySelectorAll('input').forEach(input => {
@@ -360,16 +390,11 @@ function submitPrintDraft(documentType) {
     });
 
     Array.from(form.elements).forEach(element => {
-        if (!element.name || element.disabled) {
-            return;
-        }
+        if (!element.name || element.disabled) return;
+
         const type = element.type;
-        if (type === 'button' || type === 'submit' || type === 'file') {
-            return;
-        }
-        if ((type === 'checkbox' || type === 'radio') && !element.checked) {
-            return;
-        }
+        if (type === 'button' || type === 'submit' || type === 'file') return;
+        if ((type === 'checkbox' || type === 'radio') && !element.checked) return;
 
         const input = document.createElement('input');
         input.type = 'hidden';
@@ -395,4 +420,5 @@ window.addEventListener('load', () => {
     if (table) updateTableTotals(table);
 });
 </script>
+
 <?php include "include/footer.php" ?>
